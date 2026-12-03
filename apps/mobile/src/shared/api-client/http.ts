@@ -10,15 +10,32 @@ export interface RequestOptions<T> {
   timeoutMs?: number;
   /** Cancelación externa (TanStack Query pasa la suya). */
   signal?: AbortSignal;
+  /** Ruta protegida: envía el access token de la sesión. */
+  auth?: boolean;
 }
 
 export interface HttpClient {
   request<T>(path: string, options: RequestOptions<T>): Promise<T>;
 }
 
-export function createHttpClient(deps: { baseUrl: string; fetch: typeof fetch }): HttpClient {
+export interface HttpClientDeps {
+  baseUrl: string;
+  fetch: typeof fetch;
+  getAccessToken?: () => Promise<string | null>;
+  /** El API rechazó el token (cuenta eliminada, sesión revocada): cerrar la sesión local. */
+  onUnauthorized?: () => Promise<void>;
+}
+
+export function createHttpClient(deps: HttpClientDeps): HttpClient {
   return {
     async request<T>(path: string, options: RequestOptions<T>): Promise<T> {
+      const headers: Record<string, string> = { Accept: "application/json", "Content-Type": "application/json" };
+      if (options.auth) {
+        const token = await deps.getAccessToken?.();
+        if (!token) throw new ApiError("http", 401, `${path} exige sesión`);
+        headers.Authorization = `Bearer ${token}`;
+      }
+
       const controller = new AbortController();
       let timedOut = false;
       const timer = setTimeout(() => {
@@ -32,7 +49,7 @@ export function createHttpClient(deps: { baseUrl: string; fetch: typeof fetch })
       try {
         response = await deps.fetch(`${deps.baseUrl}${path}`, {
           method: options.method ?? "GET",
-          headers: { Accept: "application/json", "Content-Type": "application/json" },
+          headers,
           body: options.body === undefined ? undefined : JSON.stringify(options.body),
           signal: controller.signal,
         });
@@ -47,6 +64,7 @@ export function createHttpClient(deps: { baseUrl: string; fetch: typeof fetch })
 
       const body = parseJson(await response.text());
       if (!response.ok) {
+        if (response.status === 401 && options.auth) await deps.onUnauthorized?.();
         throw new ApiError("http", response.status, `${path} respondió ${response.status}`, body);
       }
       const parsed = options.schema.safeParse(body);
