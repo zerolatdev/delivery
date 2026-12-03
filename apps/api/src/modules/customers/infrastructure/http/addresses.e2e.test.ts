@@ -24,7 +24,7 @@ const env = loadEnv({
 const home = { label: "Casa", location: { lat: -4.8686, lng: -79.1325 }, reference: "Frente al parque, casa verde" };
 const inLoja = { ...home, location: { lat: -3.9931, lng: -79.2042 } };
 
-describe("GET y POST /v1/me/addresses", () => {
+describe("/v1/me/addresses", () => {
   let app: INestApplication;
   let db: Db;
   let closeDb: () => Promise<void>;
@@ -121,6 +121,63 @@ describe("GET y POST /v1/me/addresses", () => {
     const mine = await customer();
     await post(mine, home);
     expect(await list(await customer())).toEqual([]);
+  });
+
+  const send = (method: "patch" | "put" | "delete", token: string, path: string, body?: object) => {
+    const req = request(app.getHttpServer())[method](`/v1/me/addresses/${path}`).set("Authorization", `Bearer ${token}`);
+    return body ? req.send(body) : req;
+  };
+  const create = async (token: string, label = "Casa") => (await post(token, { ...home, label })).body.address as { id: string };
+  const defaults = async (token: string) => (await list(token)).filter((a) => a.isDefault).map((a) => a.id);
+
+  it("PATCH cambia solo lo enviado y null borra un opcional", async () => {
+    const token = await customer();
+    const { id } = await create(token);
+    await send("patch", token, id, { street: "Calle Sucre" });
+    const res = await send("patch", token, id, { label: "Trabajo", street: null });
+    expect(res.status).toBe(200);
+    expect(addressResponseSchema.parse(res.body).address).toMatchObject({ label: "Trabajo", street: null, reference: home.reference });
+  });
+
+  it("PATCH que mueve el pin fuera de Zumba responde 422 y no cambia nada", async () => {
+    const token = await customer();
+    const { id } = await create(token);
+    expect((await send("patch", token, id, { location: inLoja.location })).body.code).toBe("OUTSIDE_SERVICE_AREA");
+    expect((await list(token))[0]?.location).toEqual(home.location);
+  });
+
+  it.each(["ajena", "mal formada"])("PATCH y PUT sobre una dirección %s responden 404", async (kind) => {
+    const id = kind === "ajena" ? (await create(await customer())).id : "123";
+    const token = await customer();
+    expect((await send("patch", token, id, { label: "X" })).status).toBe(404);
+    expect((await send("put", token, `${id}/default`)).status).toBe(404);
+  });
+
+  it("PUT default deja una sola predeterminada y repetirlo responde igual", async () => {
+    const token = await customer();
+    await create(token, "Casa");
+    const { id } = await create(token, "Trabajo");
+    expect((await send("put", token, `${id}/default`)).status).toBe(204);
+    expect((await send("put", token, `${id}/default`)).status).toBe(204);
+    expect(await defaults(token)).toEqual([id]);
+  });
+
+  it("DELETE de la predeterminada la pasa a la más reciente; repetirlo también responde 204", async () => {
+    const token = await customer();
+    const first = await create(token, "Casa");
+    await create(token, "Trabajo");
+    const newest = await create(token, "Mamá");
+    expect((await send("delete", token, first.id)).status).toBe(204);
+    expect((await send("delete", token, first.id)).status).toBe(204);
+    expect(await defaults(token)).toEqual([newest.id]);
+    expect(await list(token)).toHaveLength(2);
+  });
+
+  it("DELETE de una dirección ajena responde 204 sin tocarla", async () => {
+    const owner = await customer();
+    const { id } = await create(owner);
+    expect((await send("delete", await customer(), id)).status).toBe(204);
+    expect(await list(owner)).toHaveLength(1);
   });
 
   it("sin sesión responde 401", async () => {

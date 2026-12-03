@@ -4,9 +4,12 @@ import { DbExecutor, UNIT_OF_WORK, type UnitOfWork } from "../../platform/db/ind
 import { COVERAGE_API, type CoverageApi, CoverageModule } from "../coverage/index.js";
 import { IDENTITY_API, type IdentityApi, IdentityModule } from "../identity/index.js";
 import { CreateAddress } from "./application/create-address/create-address.handler.js";
+import { DeleteAddress } from "./application/delete-address/delete-address.handler.js";
 import { GetProfile } from "./application/get-profile/get-profile.handler.js";
 import { ListAddresses } from "./application/list-addresses/list-addresses.handler.js";
 import { RegisterCustomer } from "./application/register-customer/register-customer.handler.js";
+import { SetDefaultAddress } from "./application/set-default-address/set-default-address.handler.js";
+import { UpdateAddress } from "./application/update-address/update-address.handler.js";
 import { UpdateProfile } from "./application/update-profile/update-profile.handler.js";
 import type { AddressId } from "./domain/address.js";
 import { ADDRESS_REPOSITORY, type AddressRepository } from "./domain/ports/address.repository.js";
@@ -50,6 +53,21 @@ import { DrizzleCustomerProfileRepository } from "./infrastructure/persistence/d
       inject: [UNIT_OF_WORK, ADDRESS_REPOSITORY, COVERAGE_CHECKER],
       useFactory: (uow: UnitOfWork, addresses: AddressRepository, coverage: CoverageChecker) =>
         new CreateAddress({ uow, addresses, coverage, newAddressId: () => uuidv7() as AddressId, now: () => new Date() }),
+    },
+    {
+      provide: UpdateAddress,
+      inject: [ADDRESS_REPOSITORY, COVERAGE_CHECKER],
+      useFactory: (addresses: AddressRepository, coverage: CoverageChecker) => new UpdateAddress(addresses, coverage),
+    },
+    {
+      provide: SetDefaultAddress,
+      inject: [UNIT_OF_WORK, ADDRESS_REPOSITORY],
+      useFactory: (uow: UnitOfWork, addresses: AddressRepository) => new SetDefaultAddress(uow, addresses),
+    },
+    {
+      provide: DeleteAddress,
+      inject: [UNIT_OF_WORK, ADDRESS_REPOSITORY],
+      useFactory: (uow: UnitOfWork, addresses: AddressRepository) => new DeleteAddress(uow, addresses, () => new Date()),
     },
   ],
 })
