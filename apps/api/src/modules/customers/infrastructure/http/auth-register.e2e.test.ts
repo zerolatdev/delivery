@@ -32,7 +32,6 @@ describe("POST /v1/auth/register", () => {
 
   const body = (overrides: Record<string, unknown> = {}) => ({
     email: `ana-${uuidv7()}@example.com`,
-    password: "Clave-Segura-2026",
     fullName: "Ana Pérez",
     phone: "099 123 4567",
     acceptedDocumentIds: CURRENT_DOCS,
@@ -116,12 +115,12 @@ describe("POST /v1/auth/register", () => {
   });
 
   it("body inválido → 400 VALIDATION_FAILED con los campos, nunca los valores", async () => {
-    const res = await post(body({ password: "corta", marketingOptIn: "si" }));
+    const res = await post(body({ fullName: "Ñ", marketingOptIn: "si" }));
     expect(res.status).toBe(400);
     const problem = problemDetailsSchema.parse(res.body);
     expect(problem.code).toBe("VALIDATION_FAILED");
-    expect(problem.detail).toContain("password");
+    expect(problem.detail).toContain("fullName");
     expect(problem.detail).toContain("marketingOptIn");
-    expect(JSON.stringify(res.body)).not.toContain("corta");
+    expect(JSON.stringify(res.body)).not.toContain("Ñ");
   });
 });

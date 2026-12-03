@@ -3,7 +3,6 @@ import type { AccountId, DomainError, Result } from "../../../../shared-kernel/i
 
 export interface RegisterCustomerAccountInput {
   readonly email: string;
-  readonly password: string;
   readonly acceptedDocumentIds: readonly string[];
   readonly marketingOptIn: boolean;
   readonly source: ConsentSource;

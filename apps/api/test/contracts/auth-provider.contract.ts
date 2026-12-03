@@ -6,14 +6,11 @@ import type { AccountId } from "../../src/shared-kernel/index.js";
 
 export interface AuthProviderHarness {
   readonly provider: AuthProvider;
-  /** Una contraseña que la política del proveedor rechaza. */
-  readonly weakPassword: string;
 }
 
 const user = () => ({
   id: uuidv7() as AccountId,
   email: `contrato-${uuidv7()}@example.com` as Email,
-  password: "Clave-Segura-2026",
 });
 
 // Suite de contrato (regla L de CLAUDE.md): el fake y el adaptador real deben pasarla igual.
@@ -46,11 +43,6 @@ export function authProviderContract(name: string, setup: () => Promise<AuthProv
       await harness.provider.createUser(input);
       const result = await harness.provider.createUser({ ...input, email: `otro-${uuidv7()}@example.com` as Email });
       expect(result).toMatchObject({ ok: false, error: { kind: "conflict", code: "EMAIL_ALREADY_REGISTERED" } });
-    });
-
-    it("una contraseña débil se rechaza", async () => {
-      const result = await harness.provider.createUser({ ...user(), password: harness.weakPassword });
-      expect(result).toMatchObject({ ok: false, error: { kind: "invalid", code: "PASSWORD_REJECTED" } });
     });
   });
 }
