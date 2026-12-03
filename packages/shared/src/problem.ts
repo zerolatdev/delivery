@@ -11,6 +11,16 @@ export const errorCodeSchema = z.enum([
   "TOO_MANY_REQUESTS",
   "INTERNAL_ERROR",
   "SERVICE_UNAVAILABLE",
+  "VALIDATION_FAILED",
+  // Registro (identity, customers)
+  "INVALID_EMAIL",
+  "INVALID_PHONE",
+  "INVALID_FULL_NAME",
+  "EMAIL_REJECTED",
+  "PASSWORD_REJECTED",
+  "EMAIL_ALREADY_REGISTERED",
+  "LEGAL_DOCUMENT_OUTDATED",
+  "AUTH_PROVIDER_UNAVAILABLE",
 ]);
 
 export type ErrorCode = z.infer<typeof errorCodeSchema>;
