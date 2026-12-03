@@ -1,4 +1,4 @@
-import { asc, eq, sql } from "drizzle-orm";
+import { asc, eq, type SQL, sql } from "drizzle-orm";
 import type { DbExecutor } from "../../../../platform/db/index.js";
 import type { AccountId } from "../../../../shared-kernel/index.js";
 import { Account } from "../../domain/account.js";
@@ -10,8 +10,16 @@ export class DrizzleAccountRepository implements AccountRepository {
   constructor(private readonly executor: DbExecutor) {}
 
   async findByEmail(email: Email): Promise<Account | null> {
+    return this.findOne(eq(accounts.email, email));
+  }
+
+  async findById(id: AccountId): Promise<Account | null> {
+    return this.findOne(eq(accounts.id, id));
+  }
+
+  private async findOne(where: SQL): Promise<Account | null> {
     const db = this.executor.get();
-    const [row] = await db.select().from(accounts).where(eq(accounts.email, email));
+    const [row] = await db.select().from(accounts).where(where);
     if (!row) return null;
     const roles = await db.select().from(accountRoles).where(eq(accountRoles.accountId, row.id)).orderBy(asc(accountRoles.createdAt));
     return Account.restore({

@@ -1,4 +1,4 @@
-import { type AccountId, domainError, err, ok, type Result } from "../../../../shared-kernel/index.js";
+import { type AccountId, type DomainError, domainError, err, ok, type Result } from "../../../../shared-kernel/index.js";
 import type { Email } from "../../domain/email.js";
 import type { AuthProvider, AuthProviderError } from "../../domain/ports/auth-provider.js";
 
@@ -54,6 +54,13 @@ export class SupabaseAuthProvider implements AuthProvider {
       }
     }
     return this.sendConfirmation(email);
+  }
+
+  async deleteUser(id: AccountId): Promise<Result<void, DomainError<"AUTH_PROVIDER_UNAVAILABLE">>> {
+    const res = await this.request("DELETE", `/admin/users/${id}`);
+    if (!res || res.status === 429 || res.status >= 500) return unavailable();
+    if (res.status < 300 || res.status === 404) return ok(undefined); // 404: ya borrado (reintento)
+    throw unexpected("borrar usuario", res);
   }
 
   private async sendConfirmation(email: Email): Promise<Result<void, AuthProviderError>> {

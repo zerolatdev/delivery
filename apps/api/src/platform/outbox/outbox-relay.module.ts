@@ -17,7 +17,7 @@ import { DEFAULT_RELAY_CONFIG, OutboxRelay, type RelayLogger } from "./outbox-re
 export interface OutboxRelayOptions {
   /** Módulos que exportan los suscriptores (la composición ocurre en app.module.ts). */
   readonly imports?: ModuleMetadata["imports"];
-  /** Tokens de los suscriptores, sin ModuleRef.get(). */
+  /** Tokens de un suscriptor o de una lista de suscriptores, sin ModuleRef.get(). */
   readonly subscribers: readonly InjectionToken[];
 }
 
@@ -36,7 +36,7 @@ export class OutboxRelayModule implements OnApplicationBootstrap, OnModuleDestro
         {
           provide: EVENT_SUBSCRIBERS,
           inject: [...options.subscribers],
-          useFactory: (...subscribers: EventSubscriber[]) => subscribers,
+          useFactory: (...subscribers: (EventSubscriber | EventSubscriber[])[]) => subscribers.flat(),
         },
         {
           provide: OutboxRelay,
