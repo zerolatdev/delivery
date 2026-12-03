@@ -6,8 +6,10 @@ import { ENV, type Env } from "../../platform/config/index.js";
 import { DB, type Db, DbExecutor, UNIT_OF_WORK, type UnitOfWork } from "../../platform/db/index.js";
 import type { AccountId } from "../../shared-kernel/index.js";
 import { LEGAL_API, type LegalApi, LegalModule } from "../legal/index.js";
+import { AcceptLegalDocuments } from "./application/accept-legal-documents/accept-legal-documents.handler.js";
 import { GetMe } from "./application/get-me/get-me.handler.js";
 import { RegisterAccount } from "./application/register-account/register-account.handler.js";
+import { SetMarketingConsent } from "./application/set-marketing-consent/set-marketing-consent.handler.js";
 import { ResolvePrincipal } from "./application/resolve-principal/resolve-principal.handler.js";
 import { ACCESS_TOKEN_VERIFIER, type AccessTokenVerifier } from "./domain/ports/access-token-verifier.js";
 import { ACCOUNT_READER, type AccountReader } from "./domain/ports/account-reader.js";
@@ -43,7 +45,23 @@ import { DrizzleConsentRepository } from "./infrastructure/persistence/drizzle-c
       inject: [ACCESS_TOKEN_VERIFIER, ACCOUNT_READER],
       useFactory: (verifier: AccessTokenVerifier, accounts: AccountReader) => new ResolvePrincipal(verifier, accounts),
     },
-    { provide: GetMe, inject: [ACCOUNT_READER], useFactory: (accounts: AccountReader) => new GetMe(accounts) },
+    {
+      provide: GetMe,
+      inject: [ACCOUNT_READER, CONSENT_REPOSITORY, LEGAL_CATALOG],
+      useFactory: (accounts: AccountReader, consents: ConsentRepository, legal: LegalCatalog) => new GetMe(accounts, consents, legal),
+    },
+    {
+      provide: SetMarketingConsent,
+      inject: [UNIT_OF_WORK, CONSENT_REPOSITORY, LEGAL_CATALOG],
+      useFactory: (uow: UnitOfWork, consents: ConsentRepository, legal: LegalCatalog) =>
+        new SetMarketingConsent(uow, consents, legal, () => new Date()),
+    },
+    {
+      provide: AcceptLegalDocuments,
+      inject: [UNIT_OF_WORK, CONSENT_REPOSITORY, LEGAL_CATALOG],
+      useFactory: (uow: UnitOfWork, consents: ConsentRepository, legal: LegalCatalog) =>
+        new AcceptLegalDocuments(uow, consents, legal, () => new Date()),
+    },
     {
       provide: RegisterAccount,
       inject: [UNIT_OF_WORK, ACCOUNT_REPOSITORY, CONSENT_REPOSITORY, AUTH_PROVIDER, LEGAL_CATALOG],

@@ -89,6 +89,14 @@ describe("autenticación y GET /v1/me", () => {
         { role: "courier", status: "pending" },
         { role: "customer", status: "approved" },
       ],
+      // Cuenta sin consentimientos: debe aceptar los borradores vigentes de la migración 0003.
+      consents: {
+        marketing: false,
+        pendingAcceptances: [
+          { id: "019ae4a0-0000-7000-8000-000000000002", kind: "privacy_policy" },
+          { id: "019ae4a0-0000-7000-8000-000000000001", kind: "terms" },
+        ],
+      },
     });
   });
 
