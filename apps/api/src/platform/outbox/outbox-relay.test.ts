@@ -146,6 +146,13 @@ describe("OutboxRelay (PGlite)", () => {
     expect(seen).toEqual(["test.first:a"]);
   });
 
+  it("un suscriptor que falla no impide que los siguientes reciban el evento", async () => {
+    await append(event("a"));
+    await relay([failing(), recorder("test.after")]).drainOnce();
+    expect(seen).toEqual(["test.after:a"]);
+    expect((await rows())[0]).toMatchObject({ attempts: 1, published: false });
+  });
+
   it("un suscriptor que falla deshace también su marca del inbox", async () => {
     await append(event("a"));
     let fail = true;
