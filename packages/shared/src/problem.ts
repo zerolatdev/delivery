@@ -26,6 +26,9 @@ export const errorCodeSchema = z.enum([
   "INVALID_COORDINATES",
   "OUTSIDE_SERVICE_AREA",
   "TOO_FAR",
+  // Direcciones
+  "INVALID_ADDRESS",
+  "ADDRESS_LIMIT_REACHED",
 ]);
 
 export type ErrorCode = z.infer<typeof errorCodeSchema>;

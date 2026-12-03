@@ -1,4 +1,5 @@
 export * from "./account";
+export * from "./addresses";
 export * from "./auth";
 export * from "./consents";
 export * from "./coverage";
