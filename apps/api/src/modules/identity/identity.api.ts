@@ -1,0 +1,14 @@
+import type { Result } from "../../shared-kernel/index.js";
+import type {
+  RegisterAccountCommand,
+  RegisterAccountError,
+  RegisterAccountOutcome,
+} from "./application/register-account/register-account.command.js";
+
+/** Fachada de identity para otros módulos. */
+export interface IdentityApi {
+  /** Registro idempotente: reintentar con los mismos datos converge. */
+  registerAccount(cmd: RegisterAccountCommand): Promise<Result<RegisterAccountOutcome, RegisterAccountError>>;
+}
+
+export const IDENTITY_API = Symbol("IDENTITY_API");
