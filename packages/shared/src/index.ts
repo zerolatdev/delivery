@@ -9,3 +9,4 @@ export * from "./idempotency";
 export * from "./legal";
 export * from "./me";
 export * from "./problem";
+export * from "./privacy";

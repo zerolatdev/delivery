@@ -2,13 +2,14 @@ import { Module } from "@nestjs/common";
 import { ConfigModule } from "./platform/config/config.module.js";
 import { DbModule } from "./platform/db/db.module.js";
 import { CoverageModule } from "./modules/coverage/index.js";
-import { CUSTOMERS_SUBSCRIBERS, CustomersModule } from "./modules/customers/index.js";
-import { IDENTITY_SUBSCRIBERS, IdentityModule } from "./modules/identity/index.js";
+import { CUSTOMERS_DATA_SOURCES, CUSTOMERS_SUBSCRIBERS, CustomersModule } from "./modules/customers/index.js";
+import { IDENTITY_DATA_SOURCES, IDENTITY_SUBSCRIBERS, IdentityModule } from "./modules/identity/index.js";
 import { LegalModule } from "./modules/legal/index.js";
 import { HealthModule } from "./platform/health/health.module.js";
 import { PlatformHttpModule } from "./platform/http/index.js";
 import { LoggerModule } from "./platform/logger/index.js";
 import { OutboxModule, OutboxRelayModule } from "./platform/outbox/index.js";
+import { PrivacyModule } from "./platform/privacy/index.js";
 
 @Module({
   imports: [
@@ -25,6 +26,10 @@ import { OutboxModule, OutboxRelayModule } from "./platform/outbox/index.js";
     OutboxRelayModule.forRoot({
       imports: [IdentityModule, CustomersModule],
       subscribers: [IDENTITY_SUBSCRIBERS, CUSTOMERS_SUBSCRIBERS],
+    }),
+    PrivacyModule.forRoot({
+      imports: [IdentityModule, CustomersModule],
+      sources: [IDENTITY_DATA_SOURCES, CUSTOMERS_DATA_SOURCES],
     }),
   ],
 })
