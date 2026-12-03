@@ -22,6 +22,10 @@ export const errorCodeSchema = z.enum([
   "AUTH_PROVIDER_UNAVAILABLE",
   // Perfil de cliente
   "PROFILE_INCOMPLETE",
+  // Cobertura
+  "INVALID_COORDINATES",
+  "OUTSIDE_SERVICE_AREA",
+  "TOO_FAR",
 ]);
 
 export type ErrorCode = z.infer<typeof errorCodeSchema>;
