@@ -78,6 +78,13 @@
       "when": 1796335604992,
       "tag": "0010_customer_addresses",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796337050845,
+      "tag": "0011_platform_outbox",
+      "breakpoints": true
     }
   ]
 }
