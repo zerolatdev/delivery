@@ -8,8 +8,9 @@ import { LegalModule } from "./modules/legal/index.js";
 import { HealthModule } from "./platform/health/health.module.js";
 import { PlatformHttpModule } from "./platform/http/index.js";
 import { LoggerModule } from "./platform/logger/index.js";
+import { OutboxModule } from "./platform/outbox/index.js";
 
 @Module({
-  imports: [ConfigModule, LoggerModule, DbModule, PlatformHttpModule, HealthModule, IdentityModule, LegalModule, CoverageModule, CustomersModule],
+  imports: [ConfigModule, LoggerModule, DbModule, OutboxModule, PlatformHttpModule, HealthModule, IdentityModule, LegalModule, CoverageModule, CustomersModule],
 })
 export class AppModule {}

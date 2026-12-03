@@ -1,4 +1,5 @@
 export type { Brand } from "./brand.js";
+export type { DomainEvent } from "./domain-event.js";
 export { type DomainError, type ErrorKind, domainError } from "./domain-error.js";
 export { GeoPoint, type InvalidCoordinates } from "./geo-point.js";
 export { type AccountId, parseAccountId } from "./ids.js";
