@@ -1,5 +1,5 @@
 import type { LegalDocumentKind } from "@delivery/shared";
-import { asc, eq, sql } from "drizzle-orm";
+import { asc, eq, inArray, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import type { DbExecutor } from "../../../../platform/db/index.js";
 import type { AccountId } from "../../../../shared-kernel/index.js";
@@ -32,6 +32,11 @@ export class DrizzleConsentRepository implements ConsentRepository {
 
   async lock(accountId: AccountId): Promise<void> {
     await this.executor.requireTx().execute(sql`select 1 from identity.accounts where id = ${accountId} for update`);
+  }
+
+  async eraseEvidenceOf(accountId: AccountId): Promise<void> {
+    const ofAccount = this.executor.get().select({ id: consents.id }).from(consents).where(eq(consents.accountId, accountId));
+    await this.executor.requireTx().delete(consentEvidence).where(inArray(consentEvidence.consentId, ofAccount));
   }
 
   async historyOf(accountId: AccountId): Promise<ConsentEvent[]> {

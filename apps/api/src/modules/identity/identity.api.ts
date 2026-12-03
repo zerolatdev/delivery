@@ -12,3 +12,6 @@ export interface IdentityApi {
 }
 
 export const IDENTITY_API = Symbol("IDENTITY_API");
+
+/** Suscriptores de eventos de identity; app.module.ts los pasa al relay del outbox. */
+export const IDENTITY_SUBSCRIBERS = Symbol("IDENTITY_SUBSCRIBERS");

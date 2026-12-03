@@ -44,5 +44,13 @@ export function authProviderContract(name: string, setup: () => Promise<AuthProv
       const result = await harness.provider.createUser({ ...input, email: `otro-${uuidv7()}@example.com` as Email });
       expect(result).toMatchObject({ ok: false, error: { kind: "conflict", code: "EMAIL_ALREADY_REGISTERED" } });
     });
+
+    it("borrar un usuario libera su correo; repetir el borrado devuelve ok", async () => {
+      const input = user();
+      await harness.provider.createUser(input);
+      expect(await harness.provider.deleteUser(input.id)).toEqual({ ok: true, value: undefined });
+      expect(await harness.provider.deleteUser(input.id)).toEqual({ ok: true, value: undefined });
+      expect(await harness.provider.createUser({ ...input, id: uuidv7() as AccountId })).toEqual({ ok: true, value: undefined });
+    });
   });
 }

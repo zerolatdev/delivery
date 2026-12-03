@@ -1,6 +1,6 @@
 import type { AuthProvider, AuthProviderError } from "../../src/modules/identity/domain/ports/auth-provider.js";
 import type { Email } from "../../src/modules/identity/domain/email.js";
-import { type AccountId, domainError, err, ok, type Result } from "../../src/shared-kernel/index.js";
+import { type AccountId, type DomainError, domainError, err, ok, type Result } from "../../src/shared-kernel/index.js";
 
 /** Proveedor de identidad en memoria. `down = true` simula Supabase caído. */
 export class FakeAuthProvider implements AuthProvider {
@@ -16,6 +16,12 @@ export class FakeAuthProvider implements AuthProvider {
     if (existing && existing !== input.email) return err(domainError("conflict", "EMAIL_ALREADY_REGISTERED", "ocupado"));
     this.users.set(input.id, input.email);
     this.confirmationsSent.push(input.email);
+    return ok(undefined);
+  }
+
+  async deleteUser(id: AccountId): Promise<Result<void, DomainError<"AUTH_PROVIDER_UNAVAILABLE">>> {
+    if (this.down) return err(domainError("unavailable", "AUTH_PROVIDER_UNAVAILABLE", "caído"));
+    this.users.delete(id);
     return ok(undefined);
   }
 }

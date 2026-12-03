@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Post, Put, Req } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Post, Put, Req } from "@nestjs/common";
 import {
   type AcceptLegalDocumentsRequest,
   acceptLegalDocumentsRequestSchema,
@@ -11,6 +11,7 @@ import type { Request } from "express";
 import { CurrentPrincipal, type Principal } from "../../../../platform/auth/index.js";
 import { unwrapOrThrow, ZodBody } from "../../../../platform/http/index.js";
 import { AcceptLegalDocuments } from "../../application/accept-legal-documents/accept-legal-documents.handler.js";
+import { DeleteAccount } from "../../application/delete-account/delete-account.handler.js";
 import type { ConsentStateView } from "../../application/consents/consent-state.js";
 import { GetMe } from "../../application/get-me/get-me.handler.js";
 import { SetMarketingConsent } from "../../application/set-marketing-consent/set-marketing-consent.handler.js";
@@ -27,7 +28,15 @@ export class MeController {
     private readonly getMe: GetMe,
     private readonly setMarketing: SetMarketingConsent,
     private readonly acceptLegal: AcceptLegalDocuments,
+    private readonly deleteAccount: DeleteAccount,
   ) {}
+
+  /** 202: la cuenta queda eliminada ya; Supabase y los datos de otros módulos se borran por evento. */
+  @Delete()
+  @HttpCode(HttpStatus.ACCEPTED)
+  async delete(@CurrentPrincipal() principal: Principal): Promise<void> {
+    unwrapOrThrow(await this.deleteAccount.execute(principal.accountId));
+  }
 
   @Get()
   async get(@CurrentPrincipal() principal: Principal): Promise<MeResponse> {

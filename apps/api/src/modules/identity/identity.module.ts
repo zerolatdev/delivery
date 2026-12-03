@@ -4,9 +4,12 @@ import { v7 as uuidv7 } from "uuid";
 import { AuthGuard, PRINCIPAL_RESOLVER } from "../../platform/auth/index.js";
 import { ENV, type Env } from "../../platform/config/index.js";
 import { DB, type Db, DbExecutor, UNIT_OF_WORK, type UnitOfWork } from "../../platform/db/index.js";
+import { OUTBOX_WRITER, type OutboxWriter } from "../../platform/outbox/index.js";
 import type { AccountId } from "../../shared-kernel/index.js";
 import { LEGAL_API, type LegalApi, LegalModule } from "../legal/index.js";
 import { AcceptLegalDocuments } from "./application/accept-legal-documents/accept-legal-documents.handler.js";
+import { DeleteAccount } from "./application/delete-account/delete-account.handler.js";
+import { DeleteAuthUserOnAccountDeleted } from "./application/delete-auth-user/delete-auth-user.subscriber.js";
 import { GetMe } from "./application/get-me/get-me.handler.js";
 import { RegisterAccount } from "./application/register-account/register-account.handler.js";
 import { SetMarketingConsent } from "./application/set-marketing-consent/set-marketing-consent.handler.js";
@@ -17,7 +20,7 @@ import { ACCOUNT_REPOSITORY, type AccountRepository } from "./domain/ports/accou
 import { AUTH_PROVIDER, type AuthProvider } from "./domain/ports/auth-provider.js";
 import { CONSENT_REPOSITORY, type ConsentRepository } from "./domain/ports/consent.repository.js";
 import { LEGAL_CATALOG, type LegalCatalog } from "./domain/ports/legal-catalog.js";
-import { IDENTITY_API, type IdentityApi } from "./identity.api.js";
+import { IDENTITY_API, IDENTITY_SUBSCRIBERS, type IdentityApi } from "./identity.api.js";
 import { JoseAccessTokenVerifier } from "./infrastructure/auth/jose-access-token-verifier.js";
 import { SupabaseAuthProvider } from "./infrastructure/auth/supabase-auth-provider.js";
 import { MeController } from "./infrastructure/http/me.controller.js";
@@ -83,6 +86,17 @@ import { DrizzleConsentRepository } from "./infrastructure/persistence/drizzle-c
         }),
     },
     {
+      provide: DeleteAccount,
+      inject: [UNIT_OF_WORK, ACCOUNT_REPOSITORY, CONSENT_REPOSITORY, OUTBOX_WRITER],
+      useFactory: (uow: UnitOfWork, accounts: AccountRepository, consents: ConsentRepository, outbox: OutboxWriter) =>
+        new DeleteAccount(uow, accounts, consents, outbox, () => new Date()),
+    },
+    {
+      provide: IDENTITY_SUBSCRIBERS,
+      inject: [AUTH_PROVIDER],
+      useFactory: (authProvider: AuthProvider) => [new DeleteAuthUserOnAccountDeleted(authProvider)],
+    },
+    {
       provide: IDENTITY_API,
       inject: [RegisterAccount],
       useFactory: (register: RegisterAccount): IdentityApi => ({ registerAccount: (cmd) => register.execute(cmd) }),
@@ -90,6 +104,6 @@ import { DrizzleConsentRepository } from "./infrastructure/persistence/drizzle-c
     // El guard es de platform, pero se registra aquí: identity es quien sabe resolver el principal.
     { provide: APP_GUARD, useClass: AuthGuard },
   ],
-  exports: [IDENTITY_API],
+  exports: [IDENTITY_API, IDENTITY_SUBSCRIBERS],
 })
 export class IdentityModule {}

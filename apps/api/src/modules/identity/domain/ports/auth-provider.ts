@@ -17,6 +17,8 @@ export interface AuthProvider {
    * Idempotente: si ya existe con ese id y correo, reenvía la confirmación y devuelve ok.
    */
   createUser(input: { id: AccountId; email: Email }): Promise<Result<void, AuthProviderError>>;
+  /** Borra el usuario del proveedor. Idempotente: si ya no existe, devuelve ok. */
+  deleteUser(id: AccountId): Promise<Result<void, DomainError<"AUTH_PROVIDER_UNAVAILABLE">>>;
 }
 
 export const AUTH_PROVIDER = Symbol("AUTH_PROVIDER");

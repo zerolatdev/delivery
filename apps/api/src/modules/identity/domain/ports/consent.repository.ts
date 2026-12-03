@@ -18,6 +18,8 @@ export interface ConsentRepository {
    * eventos no se intercala con otra request de la misma cuenta. Debe correr dentro de UnitOfWork.run.
    */
   lock(accountId: AccountId): Promise<void>;
+  /** Borra IP y user agent de todos sus consentimientos; los consentimientos se conservan. Dentro de UnitOfWork.run. */
+  eraseEvidenceOf(accountId: AccountId): Promise<void>;
 }
 
 export const CONSENT_REPOSITORY = Symbol("CONSENT_REPOSITORY");

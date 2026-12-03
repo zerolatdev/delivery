@@ -38,6 +38,10 @@ function fakeSupabase() {
       const id = path.split("/").pop()!;
       return users.has(id) ? json(200, { id, email: users.get(id) }) : json(404, { error_code: "user_not_found" });
     }
+    if (init?.method === "DELETE" && path.startsWith("/admin/users/")) {
+      const id = path.split("/").pop()!;
+      return users.delete(id) ? json(200, {}) : json(404, { error_code: "user_not_found" });
+    }
     if (init?.method === "POST" && path === "/resend") {
       resent.push(body.email);
       return json(200, {});
@@ -71,6 +75,16 @@ describe("SupabaseAuthProvider", () => {
     await provider.createUser(user);
     await provider.createUser(user);
     expect(supabase.resent).toEqual([user.email, user.email]);
+  });
+
+  it("deleteUser: red caída, 429 o 5xx → AUTH_PROVIDER_UNAVAILABLE; otra respuesta inesperada lanza", async () => {
+    const { supabase, provider } = setup();
+    supabase.setOverride(() => "network");
+    expect(await provider.deleteUser(input().id)).toMatchObject({ ok: false, error: { code: "AUTH_PROVIDER_UNAVAILABLE" } });
+    supabase.setOverride(() => new Response("{}", { status: 429 }));
+    expect(await provider.deleteUser(input().id)).toMatchObject({ ok: false, error: { code: "AUTH_PROVIDER_UNAVAILABLE" } });
+    supabase.setOverride(() => new Response("{}", { status: 401 }));
+    await expect(provider.deleteUser(input().id)).rejects.toThrow(/borrar usuario: 401/);
   });
 
   it("red caída, timeout o 5xx → AUTH_PROVIDER_UNAVAILABLE", async () => {
