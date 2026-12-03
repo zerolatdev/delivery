@@ -31,6 +31,7 @@ describe("identity.account_deleted → customers borra perfil y direcciones", ()
   let closeDb: () => Promise<void>;
   let relay: OutboxRelay;
   const tokens = new FakeAccessTokenVerifier();
+  const authProvider = new FakeAuthProvider();
 
   const call = (method: "post" | "delete", path: string, token: string) =>
     request(app.getHttpServer())[method](path).set("Authorization", `Bearer ${token}`);
@@ -61,7 +62,7 @@ describe("identity.account_deleted → customers borra perfil y direcciones", ()
       .overrideProvider(ACCESS_TOKEN_VERIFIER)
       .useValue(tokens)
       .overrideProvider(AUTH_PROVIDER)
-      .useValue(new FakeAuthProvider())
+      .useValue(authProvider)
       .compile();
     app = moduleRef.createNestApplication({ logger: false });
     app.setGlobalPrefix("v1");
@@ -84,6 +85,22 @@ describe("identity.account_deleted → customers borra perfil y direcciones", ()
 
     expect(await dataOf(me.id)).toEqual({ profiles: 0, addresses: 0 });
     expect(await dataOf(other.id)).toEqual({ profiles: 1, addresses: 2 });
+  });
+
+  it("con Supabase caído, los datos de customers se borran igual; el evento queda para reintento", async () => {
+    const me = await customerWithData();
+    await call("delete", "/v1/me", me.token).expect(202);
+    authProvider.down = true;
+    try {
+      await relay.drainOnce();
+    } finally {
+      authProvider.down = false;
+    }
+    expect(await dataOf(me.id)).toEqual({ profiles: 0, addresses: 0 });
+    const pending = await db.execute<{ published: boolean }>(
+      sql`select published_at is not null as published from platform.outbox_events where aggregate_id = ${me.id}`,
+    );
+    expect(pending.rows).toEqual([{ published: false }]);
   });
 
   it("una reentrega del evento no falla ni repite el efecto", async () => {

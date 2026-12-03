@@ -127,17 +127,23 @@ export class OutboxRelay {
 
   private async deliver(row: OutboxRow): Promise<void> {
     const event = toPublished(row);
-    try {
-      for (const subscriber of this.deps.subscribers) {
-        if (subscriber.eventTypes.includes(event.type)) await this.handleOnce(subscriber, event);
+    // Cada suscriptor es independiente: uno que falla (p. ej. Supabase caído) no impide que los demás
+    // terminen (p. ej. borrar datos personales). En el reintento, el inbox salta a los que ya terminaron.
+    let firstError: unknown = null;
+    for (const subscriber of this.deps.subscribers) {
+      if (!subscriber.eventTypes.includes(event.type)) continue;
+      try {
+        await this.handleOnce(subscriber, event);
+      } catch (error) {
+        firstError ??= error;
       }
-      await this.deps.executor.get()
-        .update(outboxEvents)
-        .set({ publishedAt: this.deps.now(), lockedUntil: null })
-        .where(inArray(outboxEvents.id, [row.id]));
-    } catch (error) {
-      await this.fail(row, error);
     }
+    if (firstError !== null) return this.fail(row, firstError);
+    await this.deps.executor
+      .get()
+      .update(outboxEvents)
+      .set({ publishedAt: this.deps.now(), lockedUntil: null })
+      .where(inArray(outboxEvents.id, [row.id]));
   }
 
   /** Marca del inbox + efecto del suscriptor en la misma transacción: efecto "exactamente una vez". */
