@@ -7,6 +7,7 @@ export const colors = {
   primary: "#1D4ED8", // acciones principales (contraste 6.7:1 con texto blanco)
   neutral: "#4B5563", // estado informativo (p. ej. sin conexión)
   warning: "#B45309", // problemas del servicio
+  danger: "#B91C1C", // errores de formulario
 } as const;
 
 export const spacing = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 } as const;
