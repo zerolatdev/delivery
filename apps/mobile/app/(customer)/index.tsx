@@ -13,6 +13,7 @@ export default function HomeScreen() {
       </Text>
       <View style={{ alignSelf: "stretch", marginTop: spacing.xl, gap: spacing.sm }}>
         <Button label={t("addresses.open")} onPress={() => router.push("/addresses")} />
+        <Button label={t("privacy.open")} variant="secondary" onPress={() => router.push("/privacy")} />
         <SignOutButton />
       </View>
     </Screen>

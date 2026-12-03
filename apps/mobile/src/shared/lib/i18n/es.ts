@@ -86,6 +86,20 @@ export const es = {
   "addresses.error.notFound": "Esa dirección ya no existe.",
   "addresses.error.network": "Sin conexión. Revisa tu señal e inténtalo de nuevo.",
   "addresses.error.unexpected": "Algo salió mal. Inténtalo de nuevo.",
+  "privacy.open": "Privacidad",
+  "privacy.title": "Privacidad",
+  "privacy.marketing.title": "Promociones",
+  "privacy.marketing.body": "Recibir ofertas y novedades. Puedes cambiarlo cuando quieras.",
+  "privacy.export.title": "Descargar mis datos",
+  "privacy.export.body": "Una copia de tu cuenta, consentimientos, perfil y direcciones.",
+  "privacy.export.action": "Descargar mis datos",
+  "privacy.delete.title": "Eliminar mi cuenta",
+  "privacy.delete.body": "Se borran tu perfil y tus direcciones y se cierra la sesión. No se puede deshacer.",
+  "privacy.delete.action": "Eliminar mi cuenta",
+  "privacy.delete.cancel": "Cancelar",
+  "privacy.delete.confirm": "Eliminar",
+  "privacy.error.network": "Sin conexión. Revisa tu señal e inténtalo de nuevo.",
+  "privacy.error.unexpected": "Algo salió mal. Inténtalo de nuevo.",
 } as const;
 
 export type MessageKey = keyof typeof es;
