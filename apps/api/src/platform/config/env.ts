@@ -8,6 +8,11 @@ const envSchema = z.object({
   SUPABASE_SECRET_KEY: z.string().min(1),
   APP_VERSION: z.string().min(1).default("0.1.0"),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
+  // Sin valor: activo salvo con NODE_ENV=test (las pruebas llaman drainOnce a mano).
+  OUTBOX_RELAY_ENABLED: z.stringbool().optional(),
+  OUTBOX_POLL_INTERVAL_MS: z.coerce.number().int().positive().default(2_000),
+  OUTBOX_BATCH_SIZE: z.coerce.number().int().positive().max(500).default(50),
+  OUTBOX_MAX_ATTEMPTS: z.coerce.number().int().positive().default(10),
 });
 
 export type Env = z.infer<typeof envSchema>;
