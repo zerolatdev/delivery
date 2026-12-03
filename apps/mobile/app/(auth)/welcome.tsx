@@ -3,7 +3,6 @@ import { View } from "react-native";
 import { t } from "@/shared/lib/i18n/t";
 import { Button, Screen, spacing, Text } from "@/shared/ui";
 
-// "Crear cuenta" se agrega con el registro (06#8).
 export default function WelcomeScreen() {
   return (
     <Screen centered>
@@ -12,7 +11,9 @@ export default function WelcomeScreen() {
         {t("welcome.subtitle")}
       </Text>
       <View style={{ alignSelf: "stretch", marginTop: spacing.xl }}>
-        <Button label={t("auth.signIn")} onPress={() => router.push("/login")} />
+        <Button label={t("auth.createAccount")} onPress={() => router.push("/register")} />
+        <View style={{ height: spacing.sm }} />
+        <Button label={t("auth.signIn")} variant="secondary" onPress={() => router.push("/login")} />
       </View>
     </Screen>
   );

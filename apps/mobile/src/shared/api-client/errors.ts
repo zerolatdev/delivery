@@ -19,3 +19,10 @@ export class ApiError extends Error {
     return this.status === 408 || this.status === 429 || (this.status !== null && this.status >= 500);
   }
 }
+
+/** Código de negocio del cuerpo problem+json (p. ej. "INVALID_PHONE"), o null. */
+export function problemCode(error: unknown): string | null {
+  if (!(error instanceof ApiError) || typeof error.body !== "object" || error.body === null) return null;
+  const code = (error.body as { code?: unknown }).code;
+  return typeof code === "string" ? code : null;
+}
