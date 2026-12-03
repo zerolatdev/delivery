@@ -4,17 +4,22 @@ import type { Request } from "express";
 
 const MINUTE = 60_000;
 
-/** El correo del body normalizado; sin correo, cae a la IP para no compartir un solo contador. */
+/**
+ * Correo normalizado + IP. Solo por correo, un tercero podría agotar el cupo de otra persona y
+ * bloquearle el registro; con la IP incluida, cada origen solo consume su propio cupo.
+ */
 function emailTracker(req: Record<string, unknown>): string {
   const body = (req as unknown as Request).body as { email?: unknown } | undefined;
-  return typeof body?.email === "string" ? `email:${body.email.trim().toLowerCase()}` : `ip:${String(req.ip)}`;
+  const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
+  return `email:${email}|ip:${String(req.ip)}`;
 }
 
 /**
  * Límites en memoria (un proceso, sin Redis por ahora: KISS). Solo aplican a las rutas con @RateLimited().
  * - ip: frena el abuso desde un mismo origen.
- * - email: frena la enumeración de cuentas y el envío repetido de correos a una misma persona.
- * Detrás de un proxy, req.ip exige configurar "trust proxy" o todo comparte la IP del proxy.
+ * - email: más estricto para intentos repetidos sobre un mismo correo desde un mismo origen.
+ * Producción detrás de un proxy: configurar "trust proxy" con el número exacto de saltos o los rangos
+ * del proxy, nunca `true` (el cliente podría falsificar X-Forwarded-For). Sin eso, todos comparten la IP del proxy.
  */
 export const RateLimitModule = ThrottlerModule.forRoot({
   throttlers: [

@@ -40,7 +40,7 @@ describe("límite de pedidos en POST /v1/auth/register", () => {
   afterEach(() => app.close());
   afterAll(() => closeDb());
 
-  it("el mismo correo (sin importar mayúsculas) admite 5 intentos por hora; el 6.º → 429", async () => {
+  it("el mismo correo (sin importar mayúsculas) desde la misma IP admite 5 intentos por hora; el 6.º → 429", async () => {
     await newApp();
     for (let i = 0; i < 5; i++) expect((await post(i % 2 ? "ANA@example.com" : " ana@example.com")).status).toBe(400);
     const limited = await post("ana@example.com");
