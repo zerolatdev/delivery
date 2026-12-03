@@ -87,3 +87,43 @@ describe("createHttpClient", () => {
     expect(error).not.toBeInstanceOf(ApiError);
   });
 });
+
+describe("createHttpClient con sesión", () => {
+  const ok = respond(200, '{"value":1}');
+
+  it("auth: envía el token como Bearer; sin auth no lo envía", async () => {
+    const seen: (string | null)[] = [];
+    const http = createHttpClient({
+      baseUrl: "http://api.test",
+      fetch: async (input, init) => (seen.push(new Headers(init?.headers).get("Authorization")), ok(input, init)),
+      getAccessToken: async () => "tok",
+    });
+    await http.request("/me", { schema, auth: true });
+    await http.request("/health", { schema });
+    expect(seen).toEqual(["Bearer tok", null]);
+  });
+
+  it("auth sin sesión: 401 sin llamar al servidor", async () => {
+    let called = false;
+    const http = createHttpClient({
+      baseUrl: "http://api.test",
+      fetch: async (...args) => ((called = true), ok(...args)),
+      getAccessToken: async () => null,
+    });
+    expect((await errorOf(http.request("/me", { schema, auth: true }))).status).toBe(401);
+    expect(called).toBe(false);
+  });
+
+  it("401 del API en una ruta con auth cierra la sesión; en una pública no", async () => {
+    let signedOut = 0;
+    const http = createHttpClient({
+      baseUrl: "http://api.test",
+      fetch: respond(401, '{"code":"UNAUTHORIZED"}'),
+      getAccessToken: async () => "tok",
+      onUnauthorized: async () => void signedOut++,
+    });
+    await errorOf(http.request("/me", { schema, auth: true }));
+    await errorOf(http.request("/publica", { schema }));
+    expect(signedOut).toBe(1);
+  });
+});

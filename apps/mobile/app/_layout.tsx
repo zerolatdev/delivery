@@ -9,6 +9,7 @@ import { connectFocusManager } from "@/shared/lib/query/focus-manager";
 import { connectOnlineManager } from "@/shared/lib/query/online-manager";
 import { createQueryClient } from "@/shared/lib/query/query-client";
 import { AppServicesProvider, createAppServices } from "@/shared/lib/services";
+import { connectSessionToForeground } from "@/shared/lib/session/connect-foreground";
 
 export default function RootLayout() {
   const [services] = useState(createAppServices);
@@ -17,11 +18,13 @@ export default function RootLayout() {
   useEffect(() => {
     const disconnectOnline = connectOnlineManager(services.network);
     const disconnectFocus = connectFocusManager();
+    const disconnectSession = connectSessionToForeground(services.session);
     return () => {
       disconnectOnline();
       disconnectFocus();
+      disconnectSession();
     };
-  }, [services.network]);
+  }, [services.network, services.session]);
 
   return (
     <SafeAreaProvider>

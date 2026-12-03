@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveApiUrl } from "./config";
+import { resolveApiUrl, resolveSupabaseConfig } from "./config";
 
 describe("resolveApiUrl", () => {
   it("usa EXPO_PUBLIC_API_URL si está definida, sin barra final", () => {
@@ -18,5 +18,21 @@ describe("resolveApiUrl", () => {
 
   it("falla si la variable no es una URL", () => {
     expect(() => resolveApiUrl({ apiUrl: "no-es-url", devHostUri: undefined })).toThrow(/EXPO_PUBLIC_API_URL/);
+  });
+});
+
+describe("resolveSupabaseConfig", () => {
+  it("acepta https y quita la barra final", () => {
+    expect(resolveSupabaseConfig({ url: "https://abc.supabase.co/", publishableKey: "sb_publishable_x" })).toEqual({
+      url: "https://abc.supabase.co",
+      publishableKey: "sb_publishable_x",
+    });
+  });
+  it.each([
+    [{ url: "http://abc.supabase.co", publishableKey: "k" }],
+    [{ url: "https://abc.supabase.co", publishableKey: "" }],
+    [{ url: undefined, publishableKey: "k" }],
+  ])("falla sin https o sin clave: %j", (input) => {
+    expect(() => resolveSupabaseConfig(input)).toThrow(/EXPO_PUBLIC_SUPABASE/);
   });
 });
