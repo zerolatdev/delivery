@@ -71,6 +71,9 @@ function RootNavigator() {
       <Stack.Protected guard={area === "courier"}>
         <Stack.Screen name="(courier)" />
       </Stack.Protected>
+      <Stack.Protected guard={state.kind === "accept_terms"}>
+        <Stack.Screen name="accept-terms" />
+      </Stack.Protected>
       <Stack.Protected guard={state.kind === "pending"}>
         <Stack.Screen name="pending" />
       </Stack.Protected>

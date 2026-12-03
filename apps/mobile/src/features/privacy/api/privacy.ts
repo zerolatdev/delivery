@@ -19,22 +19,36 @@ export const privacyApi = {
         auth: true,
       }),
     ),
+  /** POST idempotente: aceptar lo ya aceptado no agrega registros. */
+  acceptLegal: (http: HttpClient, documentIds: string[]) =>
+    withRetry(() =>
+      http.request("/v1/me/legal-acceptances", {
+        method: "POST",
+        body: { documentIds, source: "mobile" },
+        schema: consentStateSchema,
+        auth: true,
+      }),
+    ),
   exportData: (http: HttpClient) =>
     withRetry(() => http.request("/v1/me/data-export", { schema: personalDataExportSchema, auth: true, timeoutMs: 30_000 })),
   deleteAccount: (http: HttpClient) =>
     withRetry(() => http.request("/v1/me", { method: "DELETE", schema: accepted, auth: true })),
 };
 
-/** Cambia el consentimiento de marketing y deja GET /me al día con la respuesta. */
-export function useSetMarketingConsent() {
+/** Mutación de consentimientos: la respuesta deja GET /me al día (y con ella la navegación). */
+function useConsentMutation<V>(mutate: (http: HttpClient, vars: V) => Promise<ConsentState>) {
   const { http } = useAppServices();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (granted: boolean) => privacyApi.setMarketing(http, granted),
+    mutationFn: (vars: V) => mutate(http, vars),
     onSuccess: (consents: ConsentState) =>
       queryClient.setQueryData<MeResponse>(ME_QUERY_KEY, (me) => (me ? { ...me, consents } : me)),
   });
 }
+
+export const useSetMarketingConsent = () => useConsentMutation((http, granted: boolean) => privacyApi.setMarketing(http, granted));
+export const useAcceptLegalDocuments = () =>
+  useConsentMutation((http, documentIds: string[]) => privacyApi.acceptLegal(http, documentIds));
 
 export function useExportPersonalData() {
   const { http } = useAppServices();
