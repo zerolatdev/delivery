@@ -1,7 +1,8 @@
+import { router } from "expo-router";
 import { View } from "react-native";
 import { SignOutButton } from "@/features/auth";
 import { t } from "@/shared/lib/i18n/t";
-import { Screen, spacing, Text } from "@/shared/ui";
+import { Button, Screen, spacing, Text } from "@/shared/ui";
 
 export default function HomeScreen() {
   return (
@@ -10,7 +11,8 @@ export default function HomeScreen() {
       <Text tone="muted" style={{ marginTop: spacing.sm, textAlign: "center" }}>
         {t("home.comingSoon")}
       </Text>
-      <View style={{ alignSelf: "stretch", marginTop: spacing.xl }}>
+      <View style={{ alignSelf: "stretch", marginTop: spacing.xl, gap: spacing.sm }}>
+        <Button label={t("addresses.open")} onPress={() => router.push("/addresses")} />
         <SignOutButton />
       </View>
     </Screen>
