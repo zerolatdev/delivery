@@ -12,4 +12,10 @@ export class ApiError extends Error {
     super(message);
     this.name = "ApiError";
   }
+
+  /** Reintentar tiene sentido: sin red, sin respuesta, 408, 429 o 5xx. */
+  get transient(): boolean {
+    if (this.kind === "network" || this.kind === "timeout") return true;
+    return this.status === 408 || this.status === 429 || (this.status !== null && this.status >= 500);
+  }
 }
