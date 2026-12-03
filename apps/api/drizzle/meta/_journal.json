@@ -71,6 +71,13 @@
       "when": 1796333658477,
       "tag": "0009_coverage_seed_zumba",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796334679403,
+      "tag": "0010_customer_addresses",
+      "breakpoints": true
     }
   ]
 }
