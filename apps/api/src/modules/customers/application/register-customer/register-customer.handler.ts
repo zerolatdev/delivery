@@ -26,7 +26,8 @@ export class RegisterCustomer {
     const account = await this.identity.registerCustomerAccount(cmd);
     if (!account.ok) return account;
     if (account.value.status === "registered") {
-      await this.profiles.insertIfAbsent({ accountId: account.value.accountId, ...data.value });
+      // Celular sin verificar; la persona revisa y corrige el perfil al confirmar el correo.
+      await this.profiles.insertIfAbsent({ accountId: account.value.accountId, ...data.value, phoneVerifiedAt: null });
     }
     return ok(undefined);
   }

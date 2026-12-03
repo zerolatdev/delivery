@@ -21,6 +21,8 @@ export const errorCodeSchema = z.enum([
   "EMAIL_ALREADY_REGISTERED",
   "LEGAL_DOCUMENT_OUTDATED",
   "AUTH_PROVIDER_UNAVAILABLE",
+  // Perfil de cliente
+  "PROFILE_INCOMPLETE",
 ]);
 
 export type ErrorCode = z.infer<typeof errorCodeSchema>;
