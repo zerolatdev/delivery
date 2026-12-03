@@ -24,11 +24,14 @@ import { AuthRegisterController } from "./infrastructure/http/auth-register.cont
 import { MeProfileController } from "./infrastructure/http/me-profile.controller.js";
 import { IdentityApiGateway } from "./infrastructure/identity/identity-api.gateway.js";
 import { DrizzleAddressRepository } from "./infrastructure/persistence/drizzle-address.repository.js";
+import { CustomersPersonalDataSource } from "./infrastructure/privacy/customers-personal-data.source.js";
 import { DrizzleCustomerDataEraser } from "./infrastructure/persistence/drizzle-customer-data-eraser.js";
 import { DrizzleCustomerProfileRepository } from "./infrastructure/persistence/drizzle-customer-profile.repository.js";
 
 /** Suscriptores de eventos de customers; app.module.ts los pasa al relay del outbox. */
 export const CUSTOMERS_SUBSCRIBERS = Symbol("CUSTOMERS_SUBSCRIBERS");
+/** Fuentes de la exportación de datos personales; app.module.ts las pasa a PrivacyModule. */
+export const CUSTOMERS_DATA_SOURCES = Symbol("CUSTOMERS_DATA_SOURCES");
 
 @Module({
   imports: [IdentityModule, CoverageModule],
@@ -75,6 +78,7 @@ export const CUSTOMERS_SUBSCRIBERS = Symbol("CUSTOMERS_SUBSCRIBERS");
       inject: [UNIT_OF_WORK, ADDRESS_REPOSITORY],
       useFactory: (uow: UnitOfWork, addresses: AddressRepository) => new DeleteAddress(uow, addresses, () => new Date()),
     },
+    { provide: CUSTOMERS_DATA_SOURCES, inject: [DbExecutor], useFactory: (ex: DbExecutor) => [new CustomersPersonalDataSource(ex)] },
     { provide: CUSTOMER_DATA_ERASER, inject: [DbExecutor], useFactory: (ex: DbExecutor) => new DrizzleCustomerDataEraser(ex) },
     {
       provide: CUSTOMERS_SUBSCRIBERS,
@@ -82,6 +86,6 @@ export const CUSTOMERS_SUBSCRIBERS = Symbol("CUSTOMERS_SUBSCRIBERS");
       useFactory: (eraser: CustomerDataEraser) => [new EraseCustomerDataOnAccountDeleted(eraser)],
     },
   ],
-  exports: [CUSTOMERS_SUBSCRIBERS],
+  exports: [CUSTOMERS_SUBSCRIBERS, CUSTOMERS_DATA_SOURCES],
 })
 export class CustomersModule {}

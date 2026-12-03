@@ -15,3 +15,6 @@ export const IDENTITY_API = Symbol("IDENTITY_API");
 
 /** Suscriptores de eventos de identity; app.module.ts los pasa al relay del outbox. */
 export const IDENTITY_SUBSCRIBERS = Symbol("IDENTITY_SUBSCRIBERS");
+
+/** Fuentes de la exportación de datos personales; app.module.ts las pasa a PrivacyModule. */
+export const IDENTITY_DATA_SOURCES = Symbol("IDENTITY_DATA_SOURCES");

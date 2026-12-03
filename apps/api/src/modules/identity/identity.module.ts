@@ -20,10 +20,11 @@ import { ACCOUNT_REPOSITORY, type AccountRepository } from "./domain/ports/accou
 import { AUTH_PROVIDER, type AuthProvider } from "./domain/ports/auth-provider.js";
 import { CONSENT_REPOSITORY, type ConsentRepository } from "./domain/ports/consent.repository.js";
 import { LEGAL_CATALOG, type LegalCatalog } from "./domain/ports/legal-catalog.js";
-import { IDENTITY_API, IDENTITY_SUBSCRIBERS, type IdentityApi } from "./identity.api.js";
+import { IDENTITY_API, IDENTITY_DATA_SOURCES, IDENTITY_SUBSCRIBERS, type IdentityApi } from "./identity.api.js";
 import { JoseAccessTokenVerifier } from "./infrastructure/auth/jose-access-token-verifier.js";
 import { SupabaseAuthProvider } from "./infrastructure/auth/supabase-auth-provider.js";
 import { MeController } from "./infrastructure/http/me.controller.js";
+import { IdentityPersonalDataSource } from "./infrastructure/privacy/identity-personal-data.source.js";
 import { LegalApiCatalog } from "./infrastructure/legal/legal-api.catalog.js";
 import { DrizzleAccountReader } from "./infrastructure/persistence/drizzle-account-reader.js";
 import { DrizzleAccountRepository } from "./infrastructure/persistence/drizzle-account.repository.js";
@@ -96,6 +97,7 @@ import { DrizzleConsentRepository } from "./infrastructure/persistence/drizzle-c
       inject: [AUTH_PROVIDER],
       useFactory: (authProvider: AuthProvider) => [new DeleteAuthUserOnAccountDeleted(authProvider)],
     },
+    { provide: IDENTITY_DATA_SOURCES, inject: [DbExecutor], useFactory: (ex: DbExecutor) => [new IdentityPersonalDataSource(ex)] },
     {
       provide: IDENTITY_API,
       inject: [RegisterAccount],
@@ -104,6 +106,6 @@ import { DrizzleConsentRepository } from "./infrastructure/persistence/drizzle-c
     // El guard es de platform, pero se registra aquí: identity es quien sabe resolver el principal.
     { provide: APP_GUARD, useClass: AuthGuard },
   ],
-  exports: [IDENTITY_API, IDENTITY_SUBSCRIBERS],
+  exports: [IDENTITY_API, IDENTITY_SUBSCRIBERS, IDENTITY_DATA_SOURCES],
 })
 export class IdentityModule {}
