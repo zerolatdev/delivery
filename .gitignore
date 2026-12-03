@@ -7,6 +7,8 @@ dist/
 !.env.example
 .expo/
 coverage/
+# coverage/ es para reportes de pruebas; no ignorar el módulo de dominio con ese nombre.
+!**/src/modules/coverage/
 *.log
 .DS_Store
 
