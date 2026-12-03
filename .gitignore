@@ -6,9 +6,10 @@ dist/
 .env.*
 !.env.example
 .expo/
-coverage/
-# coverage/ es para reportes de pruebas; no ignorar el módulo de dominio con ese nombre.
-!**/src/modules/coverage/
+# Reportes de cobertura de pruebas, solo en la raíz de cada paquete (no carpetas de código llamadas coverage).
+/coverage/
+/apps/*/coverage/
+/packages/*/coverage/
 *.log
 .DS_Store
 
