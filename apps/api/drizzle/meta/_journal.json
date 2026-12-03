@@ -15,6 +15,20 @@
       "when": 1796318208208,
       "tag": "0001_identity_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796326633482,
+      "tag": "0002_legal_documents",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796326642244,
+      "tag": "0003_legal_append_only_and_drafts",
+      "breakpoints": true
     }
   ]
 }
