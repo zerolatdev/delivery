@@ -5,6 +5,8 @@ export type Area = "customer" | "merchant" | "courier";
 export type NavigationState =
   | { kind: "loading" }
   | { kind: "signed_out" }
+  /** Entró por el enlace del correo y aún no eligió contraseña. */
+  | { kind: "set_password" }
   /** Sesión válida pero no se pudo cargar la cuenta (sin red, API caído). */
   | { kind: "unavailable" }
   /** Sin rol aprobado (p. ej. repartidor en revisión). */
@@ -21,11 +23,12 @@ export function areaOf(roles: MeResponse["roles"]): Area | null {
 
 /** A qué grupo de rutas va la app según la sesión y GET /v1/me. */
 export function navigationStateOf(
-  session: "loading" | "signed_in" | "signed_out",
+  session: "loading" | "signed_in" | "signed_out" | "password_required",
   me: { status: "pending" | "error" | "success"; data?: MeResponse },
 ): NavigationState {
   if (session === "loading") return { kind: "loading" };
   if (session === "signed_out") return { kind: "signed_out" };
+  if (session === "password_required") return { kind: "set_password" };
   if (me.status === "pending") return { kind: "loading" };
   if (me.status === "error" || !me.data) return { kind: "unavailable" };
   const area = areaOf(me.data.roles);

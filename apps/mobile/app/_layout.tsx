@@ -77,6 +77,11 @@ function RootNavigator() {
       <Stack.Protected guard={state.kind === "unavailable"}>
         <Stack.Screen name="unavailable" />
       </Stack.Protected>
+      <Stack.Protected guard={state.kind === "set_password"}>
+        <Stack.Screen name="set-password" />
+      </Stack.Protected>
+      {/* Destino de los enlaces de correo: disponible en cualquier estado. */}
+      <Stack.Screen name="auth-callback" />
     </Stack>
   );
 }

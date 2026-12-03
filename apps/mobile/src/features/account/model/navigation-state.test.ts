@@ -12,6 +12,7 @@ describe("navigationStateOf", () => {
   it.each([
     ["sesión cargando", "loading", { status: "pending" }, { kind: "loading" }],
     ["sin sesión", "signed_out", { status: "pending" }, { kind: "signed_out" }],
+    ["entró por el enlace del correo", "password_required", { status: "pending" }, { kind: "set_password" }],
     ["cargando /me", "signed_in", { status: "pending" }, { kind: "loading" }],
     ["/me falló", "signed_in", { status: "error" }, { kind: "unavailable" }],
     ["cliente", "signed_in", { status: "success", data: me([{ role: "customer", status: "approved" }]) }, { kind: "area", area: "customer" }],
