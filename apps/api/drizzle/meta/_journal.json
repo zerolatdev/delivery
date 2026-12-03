@@ -29,6 +29,20 @@
       "when": 1796326642244,
       "tag": "0003_legal_append_only_and_drafts",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796327089126,
+      "tag": "0004_identity_consents",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796327099354,
+      "tag": "0005_identity_consents_append_only",
+      "breakpoints": true
     }
   ]
 }
