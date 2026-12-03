@@ -1,6 +1,18 @@
-import { ACCOUNT_STATUSES, ROLE_STATUSES, ROLES } from "@delivery/shared";
+import { ACCOUNT_STATUSES, CONSENT_PURPOSES, CONSENT_SOURCES, ROLE_STATUSES, ROLES } from "@delivery/shared";
 import { sql } from "drizzle-orm";
-import { type AnyPgColumn, check, pgSchema, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import {
+  type AnyPgColumn,
+  boolean,
+  check,
+  index,
+  inet,
+  pgSchema,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
 
 export const identitySchema = pgSchema("identity");
 
@@ -42,3 +54,38 @@ export const accountRoles = identitySchema.table(
     check("account_roles_status_ck", oneOf(t.status, ROLE_STATUSES)),
   ],
 );
+
+// Solo inserción (trigger en la migración): el estado vigente es el último evento por propósito.
+export const consents = identitySchema.table(
+  "consents",
+  {
+    id: uuid("id").primaryKey(), // UUIDv7
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => accounts.id),
+    purpose: text("purpose", { enum: CONSENT_PURPOSES }).notNull(),
+    granted: boolean("granted").notNull(),
+    legalDocumentId: uuid("legal_document_id"), // referencia lógica a legal.legal_documents (sin FK entre schemas)
+    legalDocumentHash: text("legal_document_hash"), // copia del hash: la prueba no depende de otro schema
+    source: text("source", { enum: CONSENT_SOURCES }).notNull(),
+    occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    index("consents_account_idx").on(t.accountId, t.occurredAt, t.id),
+    check("consents_purpose_ck", oneOf(t.purpose, CONSENT_PURPOSES)),
+    check("consents_source_ck", oneOf(t.source, CONSENT_SOURCES)),
+    check(
+      "consents_legal_document_ck",
+      sql`(${t.purpose} = 'marketing') = (${t.legalDocumentId} is null and ${t.legalDocumentHash} is null)`,
+    ),
+  ],
+);
+
+// Aparte de consents para poder borrarla al eliminar la cuenta sin tocar el ledger.
+export const consentEvidence = identitySchema.table("consent_evidence", {
+  consentId: uuid("consent_id")
+    .primaryKey()
+    .references(() => consents.id),
+  ip: inet("ip"),
+  userAgent: text("user_agent"),
+});
