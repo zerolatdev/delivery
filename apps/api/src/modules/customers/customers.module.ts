@@ -4,6 +4,7 @@ import { DbExecutor, UNIT_OF_WORK, type UnitOfWork } from "../../platform/db/ind
 import { COVERAGE_API, type CoverageApi, CoverageModule } from "../coverage/index.js";
 import { IDENTITY_API, type IdentityApi, IdentityModule } from "../identity/index.js";
 import { CreateAddress } from "./application/create-address/create-address.handler.js";
+import { EraseCustomerDataOnAccountDeleted } from "./application/erase-customer-data/erase-customer-data.subscriber.js";
 import { DeleteAddress } from "./application/delete-address/delete-address.handler.js";
 import { GetProfile } from "./application/get-profile/get-profile.handler.js";
 import { ListAddresses } from "./application/list-addresses/list-addresses.handler.js";
@@ -13,6 +14,7 @@ import { UpdateAddress } from "./application/update-address/update-address.handl
 import { UpdateProfile } from "./application/update-profile/update-profile.handler.js";
 import type { AddressId } from "./domain/address.js";
 import { ADDRESS_REPOSITORY, type AddressRepository } from "./domain/ports/address.repository.js";
+import { CUSTOMER_DATA_ERASER, type CustomerDataEraser } from "./domain/ports/customer-data-eraser.js";
 import { COVERAGE_CHECKER, type CoverageChecker } from "./domain/ports/coverage-checker.js";
 import { CUSTOMER_PROFILE_REPOSITORY, type CustomerProfileRepository } from "./domain/ports/customer-profile.repository.js";
 import { IDENTITY_GATEWAY, type IdentityGateway } from "./domain/ports/identity-gateway.js";
@@ -22,7 +24,11 @@ import { AuthRegisterController } from "./infrastructure/http/auth-register.cont
 import { MeProfileController } from "./infrastructure/http/me-profile.controller.js";
 import { IdentityApiGateway } from "./infrastructure/identity/identity-api.gateway.js";
 import { DrizzleAddressRepository } from "./infrastructure/persistence/drizzle-address.repository.js";
+import { DrizzleCustomerDataEraser } from "./infrastructure/persistence/drizzle-customer-data-eraser.js";
 import { DrizzleCustomerProfileRepository } from "./infrastructure/persistence/drizzle-customer-profile.repository.js";
+
+/** Suscriptores de eventos de customers; app.module.ts los pasa al relay del outbox. */
+export const CUSTOMERS_SUBSCRIBERS = Symbol("CUSTOMERS_SUBSCRIBERS");
 
 @Module({
   imports: [IdentityModule, CoverageModule],
@@ -69,6 +75,13 @@ import { DrizzleCustomerProfileRepository } from "./infrastructure/persistence/d
       inject: [UNIT_OF_WORK, ADDRESS_REPOSITORY],
       useFactory: (uow: UnitOfWork, addresses: AddressRepository) => new DeleteAddress(uow, addresses, () => new Date()),
     },
+    { provide: CUSTOMER_DATA_ERASER, inject: [DbExecutor], useFactory: (ex: DbExecutor) => new DrizzleCustomerDataEraser(ex) },
+    {
+      provide: CUSTOMERS_SUBSCRIBERS,
+      inject: [CUSTOMER_DATA_ERASER],
+      useFactory: (eraser: CustomerDataEraser) => [new EraseCustomerDataOnAccountDeleted(eraser)],
+    },
   ],
+  exports: [CUSTOMERS_SUBSCRIBERS],
 })
 export class CustomersModule {}

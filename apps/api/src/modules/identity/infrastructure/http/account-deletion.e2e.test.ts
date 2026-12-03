@@ -118,7 +118,7 @@ describe("DELETE /v1/me", () => {
     const done = await db.execute<{ consumer: string }>(
       sql`select p.consumer from platform.processed_events p join platform.outbox_events o on o.id = p.event_id where o.aggregate_id = ${me.id}`,
     );
-    expect(done.rows.map((r: { consumer: string }) => r.consumer)).toEqual(["identity.delete_auth_user"]);
+    expect(done.rows.map((r: { consumer: string }) => r.consumer)).toContain("identity.delete_auth_user");
   });
 
   it("si Supabase está caído, el evento queda pendiente para reintento", async () => {
