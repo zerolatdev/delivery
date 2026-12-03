@@ -1,11 +1,13 @@
 import { z } from "zod";
 import { consentSourceSchema } from "./consents";
 
-/** POST /v1/auth/register (público): registro de cliente con correo y contraseña. */
+/**
+ * POST /v1/auth/register (público): registro de cliente **sin contraseña**. La persona la elige
+ * después de abrir el enlace del correo de confirmación (con sesión, vía Supabase `updateUser`),
+ * así nadie puede fijar la contraseña de un correo ajeno (pre-secuestro de cuenta).
+ */
 export const registerCustomerRequestSchema = z.object({
   email: z.email().max(254),
-  // 72: límite de bcrypt en Supabase Auth.
-  password: z.string().min(8).max(72),
   fullName: z.string().trim().min(2).max(100),
   /** Celular de Ecuador: 09XXXXXXXX o +5939XXXXXXXX. */
   phone: z.string().trim().min(10).max(20),

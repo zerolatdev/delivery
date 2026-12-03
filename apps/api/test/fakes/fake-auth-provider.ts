@@ -8,9 +8,8 @@ export class FakeAuthProvider implements AuthProvider {
   readonly confirmationsSent: Email[] = [];
   down = false;
 
-  async createUser(input: { id: AccountId; email: Email; password: string }): Promise<Result<void, AuthProviderError>> {
+  async createUser(input: { id: AccountId; email: Email }): Promise<Result<void, AuthProviderError>> {
     if (this.down) return err(domainError("unavailable", "AUTH_PROVIDER_UNAVAILABLE", "caído"));
-    if (input.password.length < 8) return err(domainError("invalid", "PASSWORD_REJECTED", "débil"));
     const owner = [...this.users].find(([, email]) => email === input.email)?.[0];
     if (owner && owner !== input.id) return err(domainError("conflict", "EMAIL_ALREADY_REGISTERED", "ocupado"));
     const existing = this.users.get(input.id);

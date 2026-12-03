@@ -5,7 +5,6 @@ import type { AuthProviderError } from "../../domain/ports/auth-provider.js";
 
 export interface RegisterAccountCommand {
   readonly email: string;
-  readonly password: string;
   /** El rol con el que se registra; admin no se registra. */
   readonly role: "customer" | "merchant" | "courier";
   /** Ids de los documentos legales que la persona vio y aceptó. */

@@ -56,7 +56,8 @@ export class RegisterAccount {
     const account = pending.value;
     if (account.toSnapshot().status === "active") return ok({ status: "already_registered" });
 
-    const created = await authProvider.createUser({ id: account.id, email: email.value, password: cmd.password });
+    // Sin contraseña: la persona la elige tras abrir el enlace del correo, así un tercero no puede fijarla.
+    const created = await authProvider.createUser({ id: account.id, email: email.value });
     if (!created.ok) return created; // la cuenta queda pending; el siguiente intento sigue desde aquí
 
     // tx2: activar y dar el rol.

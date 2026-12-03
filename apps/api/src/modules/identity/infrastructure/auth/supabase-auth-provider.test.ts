@@ -26,7 +26,7 @@ function fakeSupabase() {
 
     if (init?.method === "POST" && path === "/admin/users") {
       if (body.email_confirm !== false) throw new Error("el adaptador debe crear sin confirmar");
-      if (body.password.length < 6) return json(422, { error_code: "weak_password", msg: "Password should be at least 6 characters" });
+      if ("password" in body) throw new Error("el adaptador no debe enviar contraseña");
       const existingEmail = users.get(body.id);
       if (existingEmail === body.email) return json(422, { error_code: "email_exists", msg: "already registered" });
       if (existingEmail) return json(500, { code: 500, error_code: "unexpected_failure", msg: 'ERROR: duplicate key value violates unique constraint "users_pkey" (SQLSTATE 23505)' });
@@ -51,14 +51,12 @@ function fakeSupabase() {
 const input = () => ({
   id: uuidv7() as AccountId,
   email: `ana-${uuidv7()}@example.com` as Email,
-  password: "Clave-Segura-2026",
 });
 
-authProviderContract("FakeAuthProvider", async () => ({ provider: new FakeAuthProvider(), weakPassword: "corta" }));
+authProviderContract("FakeAuthProvider", async () => ({ provider: new FakeAuthProvider() }));
 
 authProviderContract("SupabaseAuthProvider (Supabase simulado)", async () => ({
   provider: new SupabaseAuthProvider("https://abc.supabase.co", SECRET, fakeSupabase().fetchFn),
-  weakPassword: "12345",
 }));
 
 describe("SupabaseAuthProvider", () => {

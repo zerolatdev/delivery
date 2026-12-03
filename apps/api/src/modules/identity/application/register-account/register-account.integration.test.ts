@@ -26,7 +26,6 @@ describe("RegisterAccount (PGlite)", () => {
 
   const command = (overrides: Partial<RegisterAccountCommand> = {}): RegisterAccountCommand => ({
     email: `ana-${uuidv7()}@example.com`,
-    password: "Clave-Segura-2026",
     role: "customer",
     acceptedDocumentIds: [TERMS, PRIVACY],
     marketingOptIn: false,
@@ -85,13 +84,20 @@ describe("RegisterAccount (PGlite)", () => {
     const cmd = command();
     const first = await register.execute(cmd);
     const accountId = first.ok && first.value.status === "registered" ? first.value.accountId : "";
-    expect(await register.execute({ ...cmd, email: cmd.email.toUpperCase(), password: "Otra-Clave-2026" })).toEqual({
+    expect(await register.execute({ ...cmd, email: cmd.email.toUpperCase() })).toEqual({
       ok: true,
       value: { status: "already_registered" },
     });
     expect(await accountsWith(cmd.email)).toHaveLength(1);
     expect(await consentsOf(accountId)).toHaveLength(2);
     expect(auth.users.size).toBe(1);
+  });
+
+  it("una cuenta activa no recibe más correos de confirmación, por más reintentos que haya (sin bombardeo)", async () => {
+    const cmd = command();
+    await register.execute(cmd);
+    for (let i = 0; i < 5; i++) await register.execute({ ...cmd, marketingOptIn: i % 2 === 0 });
+    expect(auth.confirmationsSent).toEqual([cmd.email]);
   });
 
   it("proveedor caído: la cuenta queda pending con sus consentimientos y el reintento la completa con el mismo id", async () => {
@@ -108,10 +114,13 @@ describe("RegisterAccount (PGlite)", () => {
     expect((await accountsWith(cmd.email))[0]).toMatchObject({ status: "active" });
   });
 
-  it("contraseña rechazada: queda pending y el reintento con otra contraseña completa el registro", async () => {
-    const cmd = command({ password: "corta" });
-    expect(await register.execute(cmd)).toMatchObject({ ok: false, error: { code: "PASSWORD_REJECTED" } });
-    expect(await register.execute({ ...cmd, password: "Clave-Segura-2026" })).toMatchObject({ ok: true, value: { status: "registered" } });
+  it("el usuario se crea en el proveedor sin contraseña", async () => {
+    const createUser = auth.createUser.bind(auth);
+    const inputs: object[] = [];
+    auth.createUser = async (input) => (inputs.push(input), createUser(input));
+    await register.execute(command());
+    expect(inputs).toHaveLength(1);
+    expect(Object.keys(inputs[0]!).sort()).toEqual(["email", "id"]);
   });
 
   it("dos registros simultáneos del mismo correo crean una sola cuenta", async () => {

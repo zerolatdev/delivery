@@ -16,7 +16,7 @@ const emailRejected = () => err(domainError("invalid", "EMAIL_REJECTED", "Supaba
 /**
  * Supabase Auth por su API REST (spike #11): `POST /admin/users` con id fijo y `email_confirm: false`,
  * luego `POST /resend type=signup` para que Supabase envíe el correo de confirmación.
- * Nunca registra ni devuelve el correo o la contraseña en los errores.
+ * El usuario se crea sin contraseña (ver AuthProvider). Nunca registra ni devuelve el correo en los errores.
  */
 export class SupabaseAuthProvider implements AuthProvider {
   private readonly baseUrl: string;
@@ -30,9 +30,10 @@ export class SupabaseAuthProvider implements AuthProvider {
     this.baseUrl = `${supabaseUrl.replace(/\/+$/, "")}/auth/v1`;
   }
 
-  async createUser(input: { id: AccountId; email: Email; password: string }): Promise<Result<void, AuthProviderError>> {
-    const { id, email, password } = input;
-    const created = await this.request("POST", "/admin/users", { id, email, password, email_confirm: false });
+  async createUser(input: { id: AccountId; email: Email }): Promise<Result<void, AuthProviderError>> {
+    const { id, email } = input;
+    // Sin contraseña: la persona la elige tras confirmar el correo.
+    const created = await this.request("POST", "/admin/users", { id, email, email_confirm: false });
     if (!created) return unavailable();
 
     if (created.status >= 300) {
@@ -44,8 +45,6 @@ export class SupabaseAuthProvider implements AuthProvider {
         if (existing.status !== 200 || existing.body.email !== email) return conflict();
       } else if (created.status === 500 && msg.includes("23505")) {
         return conflict(); // el id ya existe con otro correo: Supabase devuelve el error crudo de Postgres
-      } else if (code === "weak_password") {
-        return err(domainError("invalid", "PASSWORD_REJECTED", "Supabase rechazó la contraseña"));
       } else if (code === "email_address_invalid" || code === "email_address_not_authorized") {
         return emailRejected();
       } else if (created.status === 429 || created.status >= 500) {
