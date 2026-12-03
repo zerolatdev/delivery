@@ -1,11 +1,20 @@
 import { Inject, Module, type OnApplicationBootstrap } from "@nestjs/common";
 import { ENV, type Env } from "../../platform/config/index.js";
 import { LegalDocumentsController } from "./legal-documents.controller.js";
+import { LEGAL_API, type LegalApi } from "./legal.api.js";
 import { LegalDocumentsService } from "./legal-documents.service.js";
 
 @Module({
   controllers: [LegalDocumentsController],
-  providers: [LegalDocumentsService],
+  providers: [
+    LegalDocumentsService,
+    {
+      provide: LEGAL_API,
+      inject: [LegalDocumentsService],
+      useFactory: (legal: LegalDocumentsService): LegalApi => ({ currentDocuments: () => legal.current() }),
+    },
+  ],
+  exports: [LEGAL_API],
 })
 export class LegalModule implements OnApplicationBootstrap {
   constructor(
