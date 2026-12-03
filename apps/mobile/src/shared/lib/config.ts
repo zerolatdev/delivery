@@ -8,7 +8,8 @@ const DEV_API_PORT = 3000;
  */
 export function resolveApiUrl(input: { apiUrl: string | undefined; devHostUri: string | undefined }): string {
   const fallback = input.devHostUri ? `http://${input.devHostUri.split(":")[0]}:${DEV_API_PORT}` : undefined;
-  const parsed = z.url().safeParse(input.apiUrl ?? fallback);
+  // `||`, no `??`: una variable vacía en .env llega como "" y también debe usar el fallback.
+  const parsed = z.url().safeParse(input.apiUrl?.trim() || fallback);
   if (!parsed.success) {
     throw new Error("EXPO_PUBLIC_API_URL falta o no es una URL válida (p. ej. http://192.168.1.10:3000)");
   }

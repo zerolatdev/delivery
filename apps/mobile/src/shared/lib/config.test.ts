@@ -12,6 +12,10 @@ describe("resolveApiUrl", () => {
     expect(resolveApiUrl({ apiUrl: undefined, devHostUri: "192.168.1.5:8081" })).toBe("http://192.168.1.5:3000");
   });
 
+  it.each(["", "   "])("en desarrollo, con la variable vacía (%j, como en .env.example), usa el host de Metro", (apiUrl) => {
+    expect(resolveApiUrl({ apiUrl, devHostUri: "192.168.1.5:8081" })).toBe("http://192.168.1.5:3000");
+  });
+
   it("falla si no hay variable ni host de Metro", () => {
     expect(() => resolveApiUrl({ apiUrl: undefined, devHostUri: undefined })).toThrow(/EXPO_PUBLIC_API_URL/);
   });
