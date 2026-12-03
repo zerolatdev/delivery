@@ -30,6 +30,12 @@ export class DrizzleAddressRepository implements AddressRepository {
     return rows.map(toAddress);
   }
 
+  async listLiveForUpdate(accountId: AccountId): Promise<Address[]> {
+    // Bloqueo de transacción por cuenta: también serializa la primera dirección, cuando aún no hay filas que bloquear.
+    await this.executor.requireTx().execute(sql`select pg_advisory_xact_lock(hashtextextended(${`customers.addresses:${accountId}`}, 0))`);
+    return this.listLive(accountId);
+  }
+
   async findLive(accountId: AccountId, id: AddressId): Promise<Address | null> {
     const [row] = await this.executor.get().select().from(addresses).where(and(live(accountId), eq(addresses.id, id)));
     return row ? toAddress(row) : null;

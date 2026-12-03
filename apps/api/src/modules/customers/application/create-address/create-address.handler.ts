@@ -32,7 +32,7 @@ export class CreateAddress {
 
     try {
       return await this.deps.uow.run<Address, CreateAddressError>(async () => {
-        const book = AddressBook.of(accountId, await addresses.listLive(accountId));
+        const book = AddressBook.of(accountId, await addresses.listLiveForUpdate(accountId));
         const added = book.add(this.deps.newAddressId(), valid.value, this.deps.now());
         if (added.ok) await addresses.insert(added.value, idempotencyKey);
         return added;

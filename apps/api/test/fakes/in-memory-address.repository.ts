@@ -13,6 +13,11 @@ export class InMemoryAddressRepository implements AddressRepository {
       .map(strip);
   }
 
+  /** Un solo hilo: no hay carreras que serializar. */
+  listLiveForUpdate(accountId: AccountId): Promise<Address[]> {
+    return this.listLive(accountId);
+  }
+
   async findLive(accountId: AccountId, id: AddressId): Promise<Address | null> {
     const row = this.rows.get(id);
     return row && row.accountId === accountId && row.deletedAt === null ? strip(row) : null;
