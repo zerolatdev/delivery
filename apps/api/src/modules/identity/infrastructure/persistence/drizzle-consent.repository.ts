@@ -1,5 +1,5 @@
 import type { LegalDocumentKind } from "@delivery/shared";
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import type { DbExecutor } from "../../../../platform/db/index.js";
 import type { AccountId } from "../../../../shared-kernel/index.js";
@@ -28,6 +28,10 @@ export class DrizzleConsentRepository implements ConsentRepository {
     if (evidence.ip !== null || evidence.userAgent !== null) {
       await db.insert(consentEvidence).values(rows.map((r) => ({ consentId: r.id, ...evidence })));
     }
+  }
+
+  async lock(accountId: AccountId): Promise<void> {
+    await this.executor.requireTx().execute(sql`select 1 from identity.accounts where id = ${accountId} for update`);
   }
 
   async historyOf(accountId: AccountId): Promise<ConsentEvent[]> {

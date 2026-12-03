@@ -13,6 +13,11 @@ export interface ConsentRepository {
   append(accountId: AccountId, events: readonly ConsentEvent[], evidence: ConsentEvidence): Promise<void>;
   /** En orden cronológico, listo para ConsentLedger. */
   historyOf(accountId: AccountId): Promise<ConsentEvent[]>;
+  /**
+   * Bloquea el ledger de la cuenta hasta el fin de la transacción: leer el historial y agregar
+   * eventos no se intercala con otra request de la misma cuenta. Debe correr dentro de UnitOfWork.run.
+   */
+  lock(accountId: AccountId): Promise<void>;
 }
 
 export const CONSENT_REPOSITORY = Symbol("CONSENT_REPOSITORY");
