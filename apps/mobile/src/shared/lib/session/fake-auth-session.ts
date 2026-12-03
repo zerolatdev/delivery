@@ -1,4 +1,4 @@
-import type { AuthSession, SessionState, SignInResult } from "./auth-session";
+import type { AuthSession, PasswordResetResult, SessionState, SignInResult } from "./auth-session";
 
 /** Sesión en memoria para pruebas y previews. */
 export class FakeAuthSession implements AuthSession {
@@ -14,6 +14,13 @@ export class FakeAuthSession implements AuthSession {
   async signIn(): Promise<SignInResult> {
     if (this.nextSignIn === "ok") this.set("fake-token");
     return this.nextSignIn;
+  }
+
+  readonly passwordResets: string[] = [];
+
+  async requestPasswordReset(email: string): Promise<PasswordResetResult> {
+    this.passwordResets.push(email);
+    return "ok";
   }
 
   async signOut(): Promise<void> {

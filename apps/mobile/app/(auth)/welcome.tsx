@@ -1,7 +1,9 @@
+import { router } from "expo-router";
+import { View } from "react-native";
 import { t } from "@/shared/lib/i18n/t";
-import { Screen, spacing, Text } from "@/shared/ui";
+import { Button, Screen, spacing, Text } from "@/shared/ui";
 
-// El login y el registro se agregan aquí (06#7, 06#8).
+// "Crear cuenta" se agrega con el registro (06#8).
 export default function WelcomeScreen() {
   return (
     <Screen centered>
@@ -9,6 +11,9 @@ export default function WelcomeScreen() {
       <Text tone="muted" style={{ marginTop: spacing.sm, textAlign: "center" }}>
         {t("welcome.subtitle")}
       </Text>
+      <View style={{ alignSelf: "stretch", marginTop: spacing.xl }}>
+        <Button label={t("auth.signIn")} onPress={() => router.push("/login")} />
+      </View>
     </Screen>
   );
 }
