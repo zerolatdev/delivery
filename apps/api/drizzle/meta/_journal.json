@@ -57,6 +57,20 @@
       "when": 1796328309064,
       "tag": "0007_customer_phone_verified",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796333646404,
+      "tag": "0008_coverage_service_areas",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796333658477,
+      "tag": "0009_coverage_seed_zumba",
+      "breakpoints": true
     }
   ]
 }
