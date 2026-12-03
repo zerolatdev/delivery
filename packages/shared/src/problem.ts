@@ -1,0 +1,31 @@
+import { z } from "zod";
+
+/** Códigos genéricos que el API puede devolver en cualquier endpoint. Cada módulo agrega los suyos aquí. */
+export const errorCodeSchema = z.enum([
+  "BAD_REQUEST",
+  "UNAUTHORIZED",
+  "FORBIDDEN",
+  "NOT_FOUND",
+  "CONFLICT",
+  "UNPROCESSABLE",
+  "TOO_MANY_REQUESTS",
+  "INTERNAL_ERROR",
+  "SERVICE_UNAVAILABLE",
+]);
+
+export type ErrorCode = z.infer<typeof errorCodeSchema>;
+
+/**
+ * Cuerpo de error (RFC 9457, `application/problem+json`). `code` es estable y la app ramifica
+ * por él; se acepta cualquier código bien formado para que una app vieja no falle ante uno nuevo.
+ */
+export const problemDetailsSchema = z.object({
+  type: z.string(),
+  title: z.string(),
+  status: z.number().int().min(400).max(599),
+  code: z.string().regex(/^[A-Z][A-Z0-9_]*$/),
+  detail: z.string().optional(),
+  requestId: z.string(),
+});
+
+export type ProblemDetails = z.infer<typeof problemDetailsSchema>;
