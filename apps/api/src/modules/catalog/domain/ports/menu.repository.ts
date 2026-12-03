@@ -2,8 +2,13 @@ import type { CategoryId, MenuCategory } from "../menu-category.js";
 import type { Product, ProductId } from "../product.js";
 import type { StoreId } from "../store.js";
 
-/** Categorías y productos de un comercio. Cada escritura sube el `menuVersion` del comercio. */
+/**
+ * Categorías y productos de un comercio. Cada escritura sube la versión del menú del comercio
+ * en la misma transacción (las escrituras exigen UnitOfWork).
+ */
 export interface MenuRepository {
+  /** Sube con cada cambio; el checkout la compara para detectar precios viejos. */
+  menuVersion(storeId: StoreId): Promise<number>;
   /** Por id, sea del comercio que sea: el caso de uso verifica la propiedad. */
   findCategory(id: CategoryId): Promise<MenuCategory | null>;
   /** Por orden y luego nombre. */
