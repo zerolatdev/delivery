@@ -1,16 +1,13 @@
-import { StyleSheet, Text, View } from "react-native";
+import { t } from "@/shared/lib/i18n/t";
+import { Screen, spacing, Text } from "@/shared/ui";
 
 export default function HomeScreen() {
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Delivery Zumba</Text>
-      <Text style={styles.subtitle}>Muy pronto podrás pedir desde aquí.</Text>
-    </View>
+    <Screen centered>
+      <Text variant="title">{t("app.name")}</Text>
+      <Text tone="muted" style={{ marginTop: spacing.sm, textAlign: "center" }}>
+        {t("home.comingSoon")}
+      </Text>
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, backgroundColor: "#FFFFFF" },
-  title: { fontSize: 28, fontWeight: "700", color: "#111827" },
-  subtitle: { marginTop: 8, fontSize: 16, color: "#4B5563", textAlign: "center" },
-});
