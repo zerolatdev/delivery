@@ -35,6 +35,21 @@ describe("createHttpClient", () => {
     expect(url).toBe("http://api.test/v1/health");
   });
 
+  it("envía las cabeceras extra sin pisar Authorization", async () => {
+    let sent: Headers | undefined;
+    const http = createHttpClient({
+      baseUrl: "http://api.test",
+      getAccessToken: async () => "token",
+      fetch: async (_input, init) => {
+        sent = new Headers(init?.headers);
+        return new Response('{"value":1}', { status: 200 });
+      },
+    });
+    await http.request("/x", { schema, auth: true, headers: { "Idempotency-Key": "k-1", Authorization: "otro" } });
+    expect(sent?.get("Idempotency-Key")).toBe("k-1");
+    expect(sent?.get("Authorization")).toBe("Bearer token");
+  });
+
   it("marca como contract un 200 que no cumple el schema", async () => {
     const error = await errorOf(clientWith(respond(200, '{"value":"uno"}')).request("/x", { schema }));
     expect(error.kind).toBe("contract");
