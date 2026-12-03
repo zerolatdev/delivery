@@ -19,3 +19,6 @@ research_notes/
 .claude/
 CLAUDE.local.md
 graphify-out/
+
+# Caché local del CLI de Supabase (supabase link)
+**/supabase/.temp/
