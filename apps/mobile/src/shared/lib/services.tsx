@@ -1,14 +1,18 @@
 import Constants from "expo-constants";
 import { createContext, type ReactNode, useContext } from "react";
 import { createHttpClient, type HttpClient } from "@/shared/api-client/http";
-import { resolveApiUrl } from "./config";
+import { resolveApiUrl, resolveSupabaseConfig } from "./config";
 import { createExpoNetworkMonitor } from "./network/expo-network-monitor";
 import type { NetworkMonitor } from "./network/network-monitor";
+import { createExpoLargeSecureStore } from "./secure-storage/expo-large-secure-store";
+import type { AuthSession } from "./session/auth-session";
+import { SupabaseAuthSession } from "./session/supabase-auth-session";
 
 /** Adaptadores que usan las features. Las pruebas o previews pueden inyectar fakes. */
 export interface AppServices {
   http: HttpClient;
   network: NetworkMonitor;
+  session: AuthSession;
 }
 
 export function createAppServices(): AppServices {
@@ -17,9 +21,20 @@ export function createAppServices(): AppServices {
     apiUrl: process.env.EXPO_PUBLIC_API_URL,
     devHostUri: __DEV__ ? Constants.expoConfig?.hostUri : undefined,
   });
+  const supabase = resolveSupabaseConfig({
+    url: process.env.EXPO_PUBLIC_SUPABASE_URL,
+    publishableKey: process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+  });
+  const session = new SupabaseAuthSession(supabase, createExpoLargeSecureStore());
   return {
-    http: createHttpClient({ baseUrl, fetch: (input, init) => fetch(input, init) }),
+    http: createHttpClient({
+      baseUrl,
+      fetch: (input, init) => fetch(input, init),
+      getAccessToken: () => session.getAccessToken(),
+      onUnauthorized: () => session.signOut(),
+    }),
     network: createExpoNetworkMonitor(),
+    session,
   };
 }
 

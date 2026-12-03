@@ -14,3 +14,20 @@ export function resolveApiUrl(input: { apiUrl: string | undefined; devHostUri: s
   }
   return parsed.data.replace(/\/+$/, "");
 }
+
+export interface SupabaseConfig {
+  url: string;
+  /** Clave publicable (antes "anon"): segura en la app; los permisos los aplica el API. */
+  publishableKey: string;
+}
+
+/** Supabase solo para Auth (login, refresco, contraseña). El registro va por el API. */
+export function resolveSupabaseConfig(input: { url: string | undefined; publishableKey: string | undefined }): SupabaseConfig {
+  const parsed = z
+    .object({ url: z.url({ protocol: /^https$/ }), publishableKey: z.string().min(1) })
+    .safeParse(input);
+  if (!parsed.success) {
+    throw new Error("EXPO_PUBLIC_SUPABASE_URL (https) o EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY faltan o son inválidas");
+  }
+  return { url: parsed.data.url.replace(/\/+$/, ""), publishableKey: parsed.data.publishableKey };
+}
