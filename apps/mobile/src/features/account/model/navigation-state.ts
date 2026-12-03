@@ -9,6 +9,8 @@ export type NavigationState =
   | { kind: "set_password" }
   /** Sesión válida pero no se pudo cargar la cuenta (sin red, API caído). */
   | { kind: "unavailable" }
+  /** Hay versiones nuevas de términos o privacidad sin aceptar: pantalla bloqueante. */
+  | { kind: "accept_terms" }
   /** Sin rol aprobado (p. ej. repartidor en revisión). */
   | { kind: "pending" }
   | { kind: "area"; area: Area };
@@ -31,6 +33,7 @@ export function navigationStateOf(
   if (session === "password_required") return { kind: "set_password" };
   if (me.status === "pending") return { kind: "loading" };
   if (me.status === "error" || !me.data) return { kind: "unavailable" };
+  if (me.data.consents.pendingAcceptances.length > 0) return { kind: "accept_terms" };
   const area = areaOf(me.data.roles);
   return area ? { kind: "area", area } : { kind: "pending" };
 }

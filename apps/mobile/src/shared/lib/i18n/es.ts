@@ -100,6 +100,12 @@ export const es = {
   "privacy.delete.confirm": "Eliminar",
   "privacy.error.network": "Sin conexión. Revisa tu señal e inténtalo de nuevo.",
   "privacy.error.unexpected": "Algo salió mal. Inténtalo de nuevo.",
+  "terms.reaccept.title": "Actualizamos nuestros términos",
+  "terms.reaccept.body": "Para seguir usando la app, lee y acepta las nuevas versiones.",
+  "terms.reaccept.terms": "Términos y condiciones",
+  "terms.reaccept.privacy": "Política de privacidad",
+  "terms.reaccept.checkbox": "Leí y acepto las nuevas versiones",
+  "terms.reaccept.accept": "Aceptar y continuar",
 } as const;
 
 export type MessageKey = keyof typeof es;

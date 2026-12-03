@@ -2,11 +2,12 @@ import type { MeResponse } from "@delivery/shared";
 import { describe, expect, it } from "vitest";
 import { areaOf, navigationStateOf } from "./navigation-state";
 
-const me = (roles: MeResponse["roles"]): MeResponse => ({
+const me = (roles: MeResponse["roles"], pendingAcceptances: MeResponse["consents"]["pendingAcceptances"] = []): MeResponse => ({
   account: { id: "0195f0a0-0000-7000-8000-000000000001", email: "ana@example.com", status: "active" },
   roles,
-  consents: { marketing: false, pendingAcceptances: [] },
+  consents: { marketing: false, pendingAcceptances },
 });
+const newTerms = [{ id: "0195f0a0-0000-7000-8000-0000000000aa", kind: "terms" as const }];
 
 describe("navigationStateOf", () => {
   it.each([
@@ -17,6 +18,8 @@ describe("navigationStateOf", () => {
     ["/me falló", "signed_in", { status: "error" }, { kind: "unavailable" }],
     ["cliente", "signed_in", { status: "success", data: me([{ role: "customer", status: "approved" }]) }, { kind: "area", area: "customer" }],
     ["repartidor en revisión", "signed_in", { status: "success", data: me([{ role: "courier", status: "pending" }]) }, { kind: "pending" }],
+    ["términos nuevos sin aceptar", "signed_in", { status: "success", data: me([{ role: "customer", status: "approved" }], newTerms) }, { kind: "accept_terms" }],
+    ["términos nuevos, aún sin rol", "signed_in", { status: "success", data: me([{ role: "courier", status: "pending" }], newTerms) }, { kind: "accept_terms" }],
   ] as const)("%s", (_label, session, query, expected) => {
     expect(navigationStateOf(session, query)).toEqual(expected);
   });
