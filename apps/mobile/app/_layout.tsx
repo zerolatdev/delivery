@@ -1,15 +1,20 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { useNavigationState } from "@/features/account";
 import { ConnectionBanner } from "@/features/connection-status";
 import { connectFocusManager } from "@/shared/lib/query/focus-manager";
 import { connectOnlineManager } from "@/shared/lib/query/online-manager";
 import { createQueryClient } from "@/shared/lib/query/query-client";
 import { AppServicesProvider, createAppServices } from "@/shared/lib/services";
 import { connectSessionToForeground } from "@/shared/lib/session/connect-foreground";
+
+// El splash queda hasta saber a qué grupo de rutas entrar (sin parpadeo de la bienvenida).
+void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const [services] = useState(createAppServices);
@@ -33,10 +38,45 @@ export default function RootLayout() {
           <StatusBar style="auto" />
           <View style={{ flex: 1 }}>
             <ConnectionBanner />
-            <Stack screenOptions={{ headerShown: false }} />
+            <RootNavigator />
           </View>
         </QueryClientProvider>
       </AppServicesProvider>
     </SafeAreaProvider>
+  );
+}
+
+/** Cada grupo de rutas solo existe para su estado: un enlace a otro grupo redirige al permitido. */
+function RootNavigator() {
+  const { state } = useNavigationState();
+  const loading = state.kind === "loading";
+
+  useEffect(() => {
+    if (!loading) void SplashScreen.hideAsync();
+  }, [loading]);
+  if (loading) return null;
+
+  const area = state.kind === "area" ? state.area : null;
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Protected guard={state.kind === "signed_out"}>
+        <Stack.Screen name="(auth)" />
+      </Stack.Protected>
+      <Stack.Protected guard={area === "customer"}>
+        <Stack.Screen name="(customer)" />
+      </Stack.Protected>
+      <Stack.Protected guard={area === "merchant"}>
+        <Stack.Screen name="(merchant)" />
+      </Stack.Protected>
+      <Stack.Protected guard={area === "courier"}>
+        <Stack.Screen name="(courier)" />
+      </Stack.Protected>
+      <Stack.Protected guard={state.kind === "pending"}>
+        <Stack.Screen name="pending" />
+      </Stack.Protected>
+      <Stack.Protected guard={state.kind === "unavailable"}>
+        <Stack.Screen name="unavailable" />
+      </Stack.Protected>
+    </Stack>
   );
 }

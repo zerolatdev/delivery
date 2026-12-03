@@ -4,6 +4,7 @@ export const colors = {
   text: "#111827",
   textMuted: "#4B5563",
   onStatus: "#FFFFFF",
+  primary: "#1D4ED8", // acciones principales (contraste 6.7:1 con texto blanco)
   neutral: "#4B5563", // estado informativo (p. ej. sin conexión)
   warning: "#B45309", // problemas del servicio
 } as const;
