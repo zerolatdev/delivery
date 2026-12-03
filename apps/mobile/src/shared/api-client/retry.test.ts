@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "./errors";
-import { backoffMs, MAX_QUERY_RETRIES, shouldRetryQuery } from "./retry";
+import { backoffMs, MAX_QUERY_RETRIES, shouldRetryQuery, withRetry } from "./retry";
 
 describe("backoffMs (exponencial con full jitter)", () => {
   it("con random=1 crece 1s, 2s, 4s… hasta el tope de 30s", () => {
@@ -34,5 +34,34 @@ describe("shouldRetryQuery", () => {
     expect(shouldRetryQuery(0, new ApiError("http", 404, "x"))).toBe(false);
     expect(shouldRetryQuery(0, new ApiError("contract", 200, "x"))).toBe(false);
     expect(shouldRetryQuery(0, new Error("bug"))).toBe(false);
+  });
+});
+
+describe("withRetry", () => {
+  const noSleep = { sleep: async () => {}, random: () => 0 };
+
+  it("reintenta fallos transitorios y devuelve el primer éxito", async () => {
+    let calls = 0;
+    const result = await withRetry(async () => {
+      calls++;
+      if (calls < 3) throw new ApiError("network", null, "x");
+      return "ok";
+    }, noSleep);
+    expect([result, calls]).toEqual(["ok", 3]);
+  });
+
+  it.each([
+    ["429", new ApiError("http", 429, "x")],
+    ["400", new ApiError("http", 400, "x")],
+  ])("no reintenta %s", async (_label, error) => {
+    let calls = 0;
+    await expect(withRetry(async () => ((calls++), Promise.reject(error)), noSleep)).rejects.toBe(error);
+    expect(calls).toBe(1);
+  });
+
+  it("se rinde después de los intentos", async () => {
+    let calls = 0;
+    await expect(withRetry(async () => ((calls++), Promise.reject(new ApiError("timeout", null, "x"))), noSleep)).rejects.toBeInstanceOf(ApiError);
+    expect(calls).toBe(3);
   });
 });
