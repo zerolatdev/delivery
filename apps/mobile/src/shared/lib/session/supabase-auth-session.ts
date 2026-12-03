@@ -1,7 +1,7 @@
 import { type AuthError, createClient, isAuthRetryableFetchError, type SupabaseClient } from "@supabase/supabase-js";
 import type { SupabaseConfig } from "../config";
 import type { KeyValueStorage } from "../secure-storage/large-secure-store";
-import type { AuthSession, SessionState, SignInResult } from "./auth-session";
+import type { AuthSession, PasswordResetResult, SessionState, SignInResult } from "./auth-session";
 
 export class SupabaseAuthSession implements AuthSession {
   private readonly client: SupabaseClient;
@@ -20,6 +20,12 @@ export class SupabaseAuthSession implements AuthSession {
   async signIn(email: string, password: string): Promise<SignInResult> {
     const { error } = await this.client.auth.signInWithPassword({ email, password });
     return error ? mapSignInError(error) : "ok";
+  }
+
+  async requestPasswordReset(email: string, redirectTo: string): Promise<PasswordResetResult> {
+    const { error } = await this.client.auth.resetPasswordForEmail(email, { redirectTo });
+    // Solo la falta de red se informa; cualquier otro caso responde igual para no revelar cuentas.
+    return error && isAuthRetryableFetchError(error) ? "network" : "ok";
   }
 
   async signOut(): Promise<void> {

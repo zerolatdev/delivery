@@ -1,5 +1,7 @@
+import { View } from "react-native";
+import { SignOutButton } from "@/features/auth";
 import { t } from "@/shared/lib/i18n/t";
-import { Screen, Text } from "@/shared/ui";
+import { Screen, spacing, Text } from "@/shared/ui";
 
 export default function CourierHomeScreen() {
   return (
@@ -7,6 +9,9 @@ export default function CourierHomeScreen() {
       <Text tone="muted" style={{ textAlign: "center" }}>
         {t("courier.comingSoon")}
       </Text>
+      <View style={{ alignSelf: "stretch", marginTop: spacing.xl }}>
+        <SignOutButton />
+      </View>
     </Screen>
   );
 }
