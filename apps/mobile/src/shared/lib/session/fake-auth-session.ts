@@ -23,10 +23,17 @@ export class FakeAuthSession implements AuthSession {
     return "ok";
   }
 
+  email: string | null = "ana@example.com";
+
   async completeFromUrl(): Promise<CallbackResult> {
+    if (this.token) return "session_exists";
     this.passwordRequired = true;
     this.set("fake-token");
     return "ok";
+  }
+
+  async currentEmail(): Promise<string | null> {
+    return this.token ? this.email : null;
   }
 
   async setPassword(): Promise<SetPasswordResult> {
