@@ -84,6 +84,16 @@ describe("GET y POST /v1/me/addresses", () => {
     expect(await list(token)).toHaveLength(1);
   });
 
+  it("la misma Idempotency-Key con otro cuerpo responde 422 IDEMPOTENCY_KEY_REUSED", async () => {
+    const token = await customer();
+    const key = uuidv7();
+    await post(token, home, key);
+    const res = await post(token, { ...home, label: "Trabajo" }, key);
+    expect(res.status).toBe(422);
+    expect(res.body.code).toBe("IDEMPOTENCY_KEY_REUSED");
+    expect(await list(token)).toHaveLength(1);
+  });
+
   it("rechaza un pin fuera de Zumba con 422 OUTSIDE_SERVICE_AREA", async () => {
     const res = await post(await customer(), inLoja);
     expect(res.status).toBe(422);

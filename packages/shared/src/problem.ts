@@ -29,6 +29,7 @@ export const errorCodeSchema = z.enum([
   // Direcciones
   "INVALID_ADDRESS",
   "ADDRESS_LIMIT_REACHED",
+  "IDEMPOTENCY_KEY_REUSED",
 ]);
 
 export type ErrorCode = z.infer<typeof errorCodeSchema>;

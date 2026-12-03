@@ -46,7 +46,7 @@ export class AddressesController {
     return { addresses: items.map(({ address, inServiceArea }) => toAddressDto(address, inServiceArea)) };
   }
 
-  /** Idempotente por Idempotency-Key: el reintento devuelve la misma dirección (201). */
+  /** Idempotente por Idempotency-Key: el reintento con el mismo cuerpo devuelve la misma dirección (201). */
   @Post()
   async create(
     @CurrentPrincipal() principal: Principal,
