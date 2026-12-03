@@ -29,12 +29,26 @@ function address(accountId: AccountId, isDefault = false): Address {
 const account = () => uuidv7() as AccountId;
 const key = (k = uuidv7()) => ({ key: k, fingerprint: `huella-${k}` });
 
+export interface AddressRepositoryHarness {
+  readonly repo: AddressRepository;
+  /** Corre `work` dentro de una transacción (el fake no las necesita). */
+  inTx<T>(work: () => Promise<T>): Promise<T>;
+}
+
 // Suite de contrato (regla L de CLAUDE.md): el fake y el adaptador real deben pasarla igual.
-export function addressRepositoryContract(name: string, setup: () => Promise<AddressRepository>): void {
+export function addressRepositoryContract(name: string, setup: () => Promise<AddressRepositoryHarness>): void {
   describe(`${name} cumple el contrato de AddressRepository`, () => {
     let repo: AddressRepository;
+    let inTx: AddressRepositoryHarness["inTx"];
     beforeAll(async () => {
-      repo = await setup();
+      ({ repo, inTx } = await setup());
+    });
+
+    it("listLiveForUpdate, dentro de una transacción, devuelve lo mismo que listLive", async () => {
+      const me = account();
+      await repo.insert(address(me, true), key());
+      expect(await inTx(() => repo.listLiveForUpdate(me))).toEqual(await repo.listLive(me));
+      expect(await inTx(() => repo.listLiveForUpdate(account()))).toEqual([]);
     });
 
     it("guarda y lee la dirección igual, con el pin intacto, en orden de creación", async () => {
