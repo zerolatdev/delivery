@@ -1,8 +1,13 @@
-export type SessionState = "signed_in" | "signed_out";
+/** `password_required`: entró por un enlace de correo y debe elegir contraseña antes de seguir. */
+export type SessionState = "signed_in" | "signed_out" | "password_required";
 
 export type SignInResult = "ok" | "invalid_credentials" | "email_not_confirmed" | "network";
 
 export type PasswordResetResult = "ok" | "network";
+
+export type CallbackResult = "ok" | "expired" | "invalid" | "network";
+
+export type SetPasswordResult = "ok" | "weak_password" | "network";
 
 /** Sesión del usuario (proveedor: Supabase Auth). Las features no ven supabase-js. */
 export interface AuthSession {
@@ -14,6 +19,10 @@ export interface AuthSession {
    * Responde "ok" exista o no el correo (no revela cuentas).
    */
   requestPasswordReset(email: string, redirectTo: string): Promise<PasswordResetResult>;
+  /** Crea la sesión desde el enlace del correo (confirmación o recuperación). */
+  completeFromUrl(url: string): Promise<CallbackResult>;
+  /** Fija la contraseña de la cuenta con sesión; sale de `password_required`. */
+  setPassword(password: string): Promise<SetPasswordResult>;
   /** Cierra la sesión local aunque no haya red. */
   signOut(): Promise<void>;
   /** Avisa el estado actual al suscribirse y cada cambio después. */
