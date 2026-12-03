@@ -44,6 +44,8 @@ export class SupabaseAuthSession implements AuthSession {
     const callback = parseAuthCallback(url);
     if (callback.kind === "error") return callback.code === "otp_expired" ? "expired" : "invalid";
     if (callback.kind === "none") return "invalid";
+    // Un enlace ajeno (p. ej. la confirmación de otra cuenta) no reemplaza la sesión actual.
+    if ((await this.client.auth.getSession()).data.session) return "session_exists";
     // Confirmación (#29: la cuenta no tiene contraseña) o recuperación: hay que elegir una.
     // Se fija antes de crear la sesión para que el primer aviso de cambio ya diga password_required.
     this.passwordRequired = true;
@@ -56,6 +58,11 @@ export class SupabaseAuthSession implements AuthSession {
       return isAuthRetryableFetchError(error) ? "network" : "invalid";
     }
     return "ok";
+  }
+
+  async currentEmail(): Promise<string | null> {
+    const { data } = await this.client.auth.getSession();
+    return data.session?.user.email ?? null;
   }
 
   async setPassword(password: string): Promise<SetPasswordResult> {

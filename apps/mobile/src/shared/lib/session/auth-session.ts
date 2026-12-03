@@ -5,7 +5,8 @@ export type SignInResult = "ok" | "invalid_credentials" | "email_not_confirmed" 
 
 export type PasswordResetResult = "ok" | "network";
 
-export type CallbackResult = "ok" | "expired" | "invalid" | "network";
+/** `session_exists`: ya hay una sesión; un enlace no la reemplaza (evita entrar a una cuenta ajena). */
+export type CallbackResult = "ok" | "expired" | "invalid" | "network" | "session_exists";
 
 export type SetPasswordResult = "ok" | "weak_password" | "network";
 
@@ -21,6 +22,8 @@ export interface AuthSession {
   requestPasswordReset(email: string, redirectTo: string): Promise<PasswordResetResult>;
   /** Crea la sesión desde el enlace del correo (confirmación o recuperación). */
   completeFromUrl(url: string): Promise<CallbackResult>;
+  /** Correo de la cuenta con sesión, para que la persona vea a qué cuenta entró. */
+  currentEmail(): Promise<string | null>;
   /** Fija la contraseña de la cuenta con sesión; sale de `password_required`. */
   setPassword(password: string): Promise<SetPasswordResult>;
   /** Cierra la sesión local aunque no haya red. */

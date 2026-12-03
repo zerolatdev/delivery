@@ -12,6 +12,7 @@ const FAILURE: Record<Exclude<CallbackResult, "ok">, MessageKey> = {
   expired: "auth.callback.expired",
   invalid: "auth.callback.invalid",
   network: "auth.error.network",
+  session_exists: "auth.callback.sessionExists",
 };
 
 /** Destino de los enlaces de correo: crea la sesión y la navegación raíz decide la pantalla. */

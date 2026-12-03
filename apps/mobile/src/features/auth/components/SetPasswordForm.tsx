@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { t } from "@/shared/lib/i18n/t";
 import { useAppServices } from "@/shared/lib/services";
@@ -13,6 +13,12 @@ export function SetPasswordForm() {
   const [errors, setErrors] = useState<SetPasswordErrors>({});
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [email, setEmail] = useState<string | null>(null);
+
+  // Muestra la cuenta: si alguien envió un enlace de su propia cuenta, la persona lo nota.
+  useEffect(() => {
+    void session.currentEmail().then(setEmail);
+  }, [session]);
 
   async function save() {
     const found = validateSetPasswordForm({ password, confirmation });
@@ -27,6 +33,7 @@ export function SetPasswordForm() {
 
   return (
     <View>
+      {email ? <Text style={{ marginBottom: spacing.md }}>{t("auth.setPassword.account", { email })}</Text> : null}
       <TextField
         label={t("auth.password")}
         value={password}
