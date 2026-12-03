@@ -1,19 +1,29 @@
 import { Module } from "@nestjs/common";
-import { DbExecutor } from "../../platform/db/index.js";
+import { v7 as uuidv7 } from "uuid";
+import { DbExecutor, UNIT_OF_WORK, type UnitOfWork } from "../../platform/db/index.js";
+import { COVERAGE_API, type CoverageApi, CoverageModule } from "../coverage/index.js";
 import { IDENTITY_API, type IdentityApi, IdentityModule } from "../identity/index.js";
+import { CreateAddress } from "./application/create-address/create-address.handler.js";
 import { GetProfile } from "./application/get-profile/get-profile.handler.js";
+import { ListAddresses } from "./application/list-addresses/list-addresses.handler.js";
 import { RegisterCustomer } from "./application/register-customer/register-customer.handler.js";
 import { UpdateProfile } from "./application/update-profile/update-profile.handler.js";
+import type { AddressId } from "./domain/address.js";
+import { ADDRESS_REPOSITORY, type AddressRepository } from "./domain/ports/address.repository.js";
+import { COVERAGE_CHECKER, type CoverageChecker } from "./domain/ports/coverage-checker.js";
 import { CUSTOMER_PROFILE_REPOSITORY, type CustomerProfileRepository } from "./domain/ports/customer-profile.repository.js";
 import { IDENTITY_GATEWAY, type IdentityGateway } from "./domain/ports/identity-gateway.js";
+import { CoverageApiChecker } from "./infrastructure/coverage/coverage-api.checker.js";
+import { AddressesController } from "./infrastructure/http/addresses.controller.js";
 import { AuthRegisterController } from "./infrastructure/http/auth-register.controller.js";
 import { MeProfileController } from "./infrastructure/http/me-profile.controller.js";
 import { IdentityApiGateway } from "./infrastructure/identity/identity-api.gateway.js";
+import { DrizzleAddressRepository } from "./infrastructure/persistence/drizzle-address.repository.js";
 import { DrizzleCustomerProfileRepository } from "./infrastructure/persistence/drizzle-customer-profile.repository.js";
 
 @Module({
-  imports: [IdentityModule],
-  controllers: [AuthRegisterController, MeProfileController],
+  imports: [IdentityModule, CoverageModule],
+  controllers: [AuthRegisterController, MeProfileController, AddressesController],
   providers: [
     { provide: IDENTITY_GATEWAY, inject: [IDENTITY_API], useFactory: (identity: IdentityApi) => new IdentityApiGateway(identity) },
     {
@@ -28,6 +38,19 @@ import { DrizzleCustomerProfileRepository } from "./infrastructure/persistence/d
     },
     { provide: GetProfile, inject: [CUSTOMER_PROFILE_REPOSITORY], useFactory: (p: CustomerProfileRepository) => new GetProfile(p) },
     { provide: UpdateProfile, inject: [CUSTOMER_PROFILE_REPOSITORY], useFactory: (p: CustomerProfileRepository) => new UpdateProfile(p) },
+    { provide: COVERAGE_CHECKER, inject: [COVERAGE_API], useFactory: (coverage: CoverageApi) => new CoverageApiChecker(coverage) },
+    { provide: ADDRESS_REPOSITORY, inject: [DbExecutor], useFactory: (executor: DbExecutor) => new DrizzleAddressRepository(executor) },
+    {
+      provide: ListAddresses,
+      inject: [ADDRESS_REPOSITORY, COVERAGE_CHECKER],
+      useFactory: (addresses: AddressRepository, coverage: CoverageChecker) => new ListAddresses(addresses, coverage),
+    },
+    {
+      provide: CreateAddress,
+      inject: [UNIT_OF_WORK, ADDRESS_REPOSITORY, COVERAGE_CHECKER],
+      useFactory: (uow: UnitOfWork, addresses: AddressRepository, coverage: CoverageChecker) =>
+        new CreateAddress({ uow, addresses, coverage, newAddressId: () => uuidv7() as AddressId, now: () => new Date() }),
+    },
   ],
 })
 export class CustomersModule {}
