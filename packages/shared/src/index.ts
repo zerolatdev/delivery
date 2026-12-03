@@ -1,6 +1,7 @@
 export * from "./account";
 export * from "./addresses";
 export * from "./auth";
+export * from "./catalog";
 export * from "./consents";
 export * from "./coverage";
 export * from "./customer-profile";
@@ -8,5 +9,6 @@ export * from "./health";
 export * from "./idempotency";
 export * from "./legal";
 export * from "./me";
+export * from "./money";
 export * from "./problem";
 export * from "./privacy";
