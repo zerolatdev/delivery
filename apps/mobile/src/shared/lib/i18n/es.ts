@@ -55,6 +55,12 @@ export const es = {
   "connection.offline": "Sin conexión. Revisa tu señal o tu wifi.",
   "connection.unreachable": "No podemos llegar al servidor. Reintentando…",
   "connection.degraded": "El servicio tiene problemas. Algunas funciones pueden fallar.",
+  "addresses.error.outsideServiceArea": "Todavía no llegamos a tu zona. Mueve el pin dentro del área marcada.",
+  "addresses.error.limitReached": "Ya tienes 10 direcciones. Borra una para agregar otra.",
+  "addresses.error.invalid": "Revisa los datos: la referencia necesita al menos 5 letras.",
+  "addresses.error.notFound": "Esa dirección ya no existe.",
+  "addresses.error.network": "Sin conexión. Revisa tu señal e inténtalo de nuevo.",
+  "addresses.error.unexpected": "Algo salió mal. Inténtalo de nuevo.",
 } as const;
 
 export type MessageKey = keyof typeof es;

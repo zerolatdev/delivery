@@ -12,6 +12,8 @@ export interface RequestOptions<T> {
   signal?: AbortSignal;
   /** Ruta protegida: envía el access token de la sesión. */
   auth?: boolean;
+  /** Cabeceras extra, p. ej. Idempotency-Key. No pisan Authorization. */
+  headers?: Record<string, string>;
 }
 
 export interface HttpClient {
@@ -29,7 +31,11 @@ export interface HttpClientDeps {
 export function createHttpClient(deps: HttpClientDeps): HttpClient {
   return {
     async request<T>(path: string, options: RequestOptions<T>): Promise<T> {
-      const headers: Record<string, string> = { Accept: "application/json", "Content-Type": "application/json" };
+      const headers: Record<string, string> = {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        ...options.headers,
+      };
       if (options.auth) {
         const token = await deps.getAccessToken?.();
         if (!token) throw new ApiError("http", 401, `${path} exige sesión`);
