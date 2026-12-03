@@ -47,6 +47,14 @@ describe("GET /v1/health con la base arriba", () => {
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ status: "ok", database: "up", version: "0.1.0" });
     expect(healthResponseSchema.safeParse(res.body).success).toBe(true);
+    expect(res.headers["x-request-id"]).toBeDefined();
+  });
+
+  it("la app completa responde errores como problem+json", async () => {
+    const res = await request(app.getHttpServer()).get("/v1/no-existe");
+    expect(res.status).toBe(404);
+    expect(res.headers["content-type"]).toMatch(/^application\/problem\+json/);
+    expect(res.body.code).toBe("NOT_FOUND");
   });
 });
 
