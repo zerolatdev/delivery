@@ -13,6 +13,9 @@ import { DbExecutor, UNIT_OF_WORK, type UnitOfWork } from "../db/index.js";
 import { LOGGER } from "../logger/index.js";
 import { EVENT_SUBSCRIBERS, type EventSubscriber } from "./event-subscriber.js";
 import { DEFAULT_RELAY_CONFIG, OutboxRelay, type RelayLogger } from "./outbox-relay.js";
+import { OutboxRetention } from "./outbox-retention.js";
+
+const PURGE_INTERVAL_MS = 60 * 60 * 1000;
 
 export interface OutboxRelayOptions {
   /** Módulos que exportan los suscriptores (la composición ocurre en app.module.ts). */
@@ -23,9 +26,13 @@ export interface OutboxRelayOptions {
 
 @Module({})
 export class OutboxRelayModule implements OnApplicationBootstrap, OnModuleDestroy {
+  private purgeTimer: ReturnType<typeof setInterval> | null = null;
+
   constructor(
     private readonly relay: OutboxRelay,
+    private readonly retention: OutboxRetention,
     @Inject(ENV) private readonly env: Env,
+    @Inject(LOGGER) private readonly logger: RelayLogger,
   ) {}
 
   static forRoot(options: OutboxRelayOptions): DynamicModule {
@@ -37,6 +44,11 @@ export class OutboxRelayModule implements OnApplicationBootstrap, OnModuleDestro
           provide: EVENT_SUBSCRIBERS,
           inject: [...options.subscribers],
           useFactory: (...subscribers: (EventSubscriber | EventSubscriber[])[]) => subscribers.flat(),
+        },
+        {
+          provide: OutboxRetention,
+          inject: [ENV, DbExecutor],
+          useFactory: (env: Env, executor: DbExecutor) => new OutboxRetention(executor, env.OUTBOX_RETENTION_DAYS, () => new Date()),
         },
         {
           provide: OutboxRelay,
@@ -57,15 +69,24 @@ export class OutboxRelayModule implements OnApplicationBootstrap, OnModuleDestro
             }),
         },
       ],
-      exports: [OutboxRelay],
+      exports: [OutboxRelay, OutboxRetention],
     };
   }
 
   onApplicationBootstrap(): void {
-    if (this.env.OUTBOX_RELAY_ENABLED ?? this.env.NODE_ENV !== "test") this.relay.start();
+    if (!(this.env.OUTBOX_RELAY_ENABLED ?? this.env.NODE_ENV !== "test")) return;
+    this.relay.start();
+    const purge = () =>
+      void this.retention.purgeOnce().catch((error: unknown) =>
+        this.logger.error({ err: error instanceof Error ? error.message : "desconocido" }, "outbox: falló la purga"),
+      );
+    purge();
+    this.purgeTimer = setInterval(purge, PURGE_INTERVAL_MS);
+    this.purgeTimer.unref();
   }
 
   async onModuleDestroy(): Promise<void> {
+    if (this.purgeTimer) clearInterval(this.purgeTimer);
     await this.relay.stop();
   }
 }
