@@ -27,7 +27,7 @@ function address(accountId: AccountId, isDefault = false): Address {
   };
 }
 const account = () => uuidv7() as AccountId;
-const key = () => uuidv7();
+const key = (k = uuidv7()) => ({ key: k, fingerprint: `huella-${k}` });
 
 // Suite de contrato (regla L de CLAUDE.md): el fake y el adaptador real deben pasarla igual.
 export function addressRepositoryContract(name: string, setup: () => Promise<AddressRepository>): void {
@@ -64,8 +64,8 @@ export function addressRepositoryContract(name: string, setup: () => Promise<Add
       await repo.insert(created, k);
       const deleted = { ...created, isDefault: false, deletedAt: new Date(clock) };
       await repo.save([deleted]);
-      expect(await repo.findByIdempotencyKey(me, k)).toEqual(deleted);
-      expect(await repo.findByIdempotencyKey(account(), k)).toBeNull();
+      expect(await repo.findByIdempotencyKey(me, k.key)).toEqual({ address: deleted, fingerprint: k.fingerprint });
+      expect(await repo.findByIdempotencyKey(account(), k.key)).toBeNull();
     });
 
     it("rechaza repetir la Idempotency-Key en la misma cuenta, pero no en otra", async () => {

@@ -2,7 +2,7 @@ import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import type { DbExecutor } from "../../../../platform/db/index.js";
 import type { AccountId } from "../../../../shared-kernel/index.js";
 import type { Address, AddressId } from "../../domain/address.js";
-import type { AddressRepository } from "../../domain/ports/address.repository.js";
+import type { AddressRepository, IdempotencyRecord } from "../../domain/ports/address.repository.js";
 import { addresses } from "./customers.schema.js";
 
 type Row = typeof addresses.$inferSelect;
@@ -35,17 +35,20 @@ export class DrizzleAddressRepository implements AddressRepository {
     return row ? toAddress(row) : null;
   }
 
-  async findByIdempotencyKey(accountId: AccountId, key: string): Promise<Address | null> {
+  async findByIdempotencyKey(accountId: AccountId, key: string): Promise<{ address: Address; fingerprint: string } | null> {
     const [row] = await this.executor
       .get()
       .select()
       .from(addresses)
       .where(and(eq(addresses.accountId, accountId), eq(addresses.idempotencyKey, key)));
-    return row ? toAddress(row) : null;
+    return row ? { address: toAddress(row), fingerprint: row.idempotencyFingerprint } : null;
   }
 
-  async insert(address: Address, idempotencyKey: string): Promise<void> {
-    await this.executor.get().insert(addresses).values({ ...address, idempotencyKey });
+  async insert(address: Address, idempotency: IdempotencyRecord): Promise<void> {
+    await this.executor
+      .get()
+      .insert(addresses)
+      .values({ ...address, idempotencyKey: idempotency.key, idempotencyFingerprint: idempotency.fingerprint });
   }
 
   async save(changed: readonly Address[]): Promise<void> {

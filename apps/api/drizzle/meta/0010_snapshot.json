@@ -1,5 +1,5 @@
 {
-  "id": "7ae90733-c593-4412-b043-4702ff7cfe36",
+  "id": "63edc915-2d3c-43ef-bec1-8369a5b76245",
   "prevId": "fb7c55fc-b5c0-4d86-bbfc-affeb4c02356",
   "version": "7",
   "dialect": "postgresql",
@@ -140,6 +140,12 @@
         },
         "idempotency_key": {
           "name": "idempotency_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "idempotency_fingerprint": {
+          "name": "idempotency_fingerprint",
           "type": "text",
           "primaryKey": false,
           "notNull": true

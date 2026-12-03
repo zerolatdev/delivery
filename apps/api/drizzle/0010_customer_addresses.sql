@@ -8,6 +8,7 @@ CREATE TABLE "customers"."addresses" (
 	"neighborhood" text,
 	"is_default" boolean DEFAULT false NOT NULL,
 	"idempotency_key" text NOT NULL,
+	"idempotency_fingerprint" text NOT NULL,
 	"created_at" timestamp with time zone NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"deleted_at" timestamp with time zone

@@ -27,6 +27,8 @@ export const addresses = customersSchema.table(
     isDefault: boolean("is_default").notNull().default(false),
     /** Idempotency-Key del POST que la creó (regla 11). */
     idempotencyKey: text("idempotency_key").notNull(),
+    /** sha256 del cuerpo normalizado: la misma clave con otros datos se rechaza. */
+    idempotencyFingerprint: text("idempotency_fingerprint").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
     deletedAt: timestamp("deleted_at", { withTimezone: true }), // borrado lógico

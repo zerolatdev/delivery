@@ -1,10 +1,10 @@
 import type { Address, AddressId } from "../../src/modules/customers/domain/address.js";
-import type { AddressRepository } from "../../src/modules/customers/domain/ports/address.repository.js";
+import type { AddressRepository, IdempotencyRecord } from "../../src/modules/customers/domain/ports/address.repository.js";
 import type { AccountId } from "../../src/shared-kernel/index.js";
 
 /** Replica las restricciones de la tabla: id único, clave única por cuenta y una sola predeterminada viva. */
 export class InMemoryAddressRepository implements AddressRepository {
-  private readonly rows = new Map<AddressId, Address & { idempotencyKey: string }>();
+  private readonly rows = new Map<AddressId, Address & { idempotency: IdempotencyRecord }>();
 
   async listLive(accountId: AccountId): Promise<Address[]> {
     return [...this.rows.values()]
@@ -18,23 +18,23 @@ export class InMemoryAddressRepository implements AddressRepository {
     return row && row.accountId === accountId && row.deletedAt === null ? strip(row) : null;
   }
 
-  async findByIdempotencyKey(accountId: AccountId, key: string): Promise<Address | null> {
-    const row = [...this.rows.values()].find((a) => a.accountId === accountId && a.idempotencyKey === key);
-    return row ? strip(row) : null;
+  async findByIdempotencyKey(accountId: AccountId, key: string): Promise<{ address: Address; fingerprint: string } | null> {
+    const row = [...this.rows.values()].find((a) => a.accountId === accountId && a.idempotency.key === key);
+    return row ? { address: strip(row), fingerprint: row.idempotency.fingerprint } : null;
   }
 
-  async insert(address: Address, idempotencyKey: string): Promise<void> {
+  async insert(address: Address, idempotency: IdempotencyRecord): Promise<void> {
     if (this.rows.has(address.id)) throw new Error("id duplicado");
-    if (await this.findByIdempotencyKey(address.accountId, idempotencyKey)) throw new Error("idempotency_key duplicada");
+    if (await this.findByIdempotencyKey(address.accountId, idempotency.key)) throw new Error("idempotency_key duplicada");
     this.assertOneDefault([...this.rows.values(), address]);
-    this.rows.set(address.id, { ...address, idempotencyKey });
+    this.rows.set(address.id, { ...address, idempotency });
   }
 
   async save(changed: readonly Address[]): Promise<void> {
     const next = new Map(this.rows);
     for (const address of changed) {
       const row = next.get(address.id);
-      if (row && row.accountId === address.accountId) next.set(address.id, { ...address, idempotencyKey: row.idempotencyKey });
+      if (row && row.accountId === address.accountId) next.set(address.id, { ...address, idempotency: row.idempotency });
     }
     this.assertOneDefault([...next.values()]);
     changed.forEach((a) => {
@@ -49,7 +49,7 @@ export class InMemoryAddressRepository implements AddressRepository {
   }
 }
 
-function strip(row: Address & { idempotencyKey?: string }): Address {
-  const { idempotencyKey: _, ...address } = row;
+function strip(row: Address & { idempotency?: IdempotencyRecord }): Address {
+  const { idempotency: _, ...address } = row;
   return address;
 }
