@@ -13,6 +13,7 @@ const env = loadEnv({
   DATABASE_URL: "postgresql://u:p@localhost:5432/postgres",
   SUPABASE_URL: "https://abc.supabase.co",
   SUPABASE_SECRET_KEY: "sb_secret_x",
+  LOG_LEVEL: "silent",
 });
 
 async function createApp(db: unknown): Promise<INestApplication> {

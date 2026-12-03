@@ -7,6 +7,7 @@ const envSchema = z.object({
   SUPABASE_URL: z.url({ protocol: /^https$/ }),
   SUPABASE_SECRET_KEY: z.string().min(1),
   APP_VERSION: z.string().min(1).default("0.1.0"),
+  LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
 });
 
 export type Env = z.infer<typeof envSchema>;
