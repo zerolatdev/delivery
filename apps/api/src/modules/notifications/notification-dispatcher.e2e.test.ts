@@ -45,7 +45,7 @@ describe("eventos de pedido → avisos push al cliente", () => {
       .put("/v1/me/push-devices")
       .set("Authorization", `Bearer ${token}`)
       .send({ token: device, platform: "android", installationId: uuidv7() })
-      .expect(204);
+      .expect(200);
     return { id, token, device };
   }
 

@@ -1,5 +1,11 @@
-import { Body, Controller, Delete, HttpCode, Param, Put } from "@nestjs/common";
-import { type RegisterPushDeviceRequest, registerPushDeviceRequestSchema } from "@delivery/shared";
+import { Body, Controller, Delete, HttpCode, Param, Post, Put } from "@nestjs/common";
+import {
+  type RegisterPushDeviceRequest,
+  registerPushDeviceRequestSchema,
+  type RegisterPushDeviceResponse,
+  type VerifyPushDeviceRequest,
+  verifyPushDeviceRequestSchema,
+} from "@delivery/shared";
 import { CurrentPrincipal, type Principal } from "../../platform/auth/index.js";
 import { unwrapOrThrow, ZodBody } from "../../platform/http/index.js";
 import { PushDevicesService } from "./push-devices.service.js";
@@ -10,12 +16,21 @@ export class PushDevicesController {
   constructor(private readonly devices: PushDevicesService) {}
 
   @Put()
-  @HttpCode(204)
+  @HttpCode(200)
   async register(
     @CurrentPrincipal() principal: Principal,
     @Body(new ZodBody(registerPushDeviceRequestSchema)) body: RegisterPushDeviceRequest,
+  ): Promise<RegisterPushDeviceResponse> {
+    return this.devices.register(principal.accountId, body);
+  }
+
+  @Post("verification")
+  @HttpCode(204)
+  async verify(
+    @CurrentPrincipal() principal: Principal,
+    @Body(new ZodBody(verifyPushDeviceRequestSchema)) body: VerifyPushDeviceRequest,
   ): Promise<void> {
-    unwrapOrThrow(await this.devices.register(principal.accountId, body));
+    unwrapOrThrow(await this.devices.verify(principal.accountId, body));
   }
 
   @Delete(":token")
