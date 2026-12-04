@@ -71,3 +71,19 @@ export const deliveryEvents = dispatchSchema.table(
     check("delivery_events_actor_ck", oneOf(t.actorType, ACTOR_TYPES)),
   ],
 );
+
+/** Turnos del repartidor: historial de cuándo estuvo disponible (se cierra, no se borra). */
+export const availabilitySessions = dispatchSchema.table(
+  "availability_sessions",
+  {
+    id: uuid("id").primaryKey(),
+    courierId: uuid("courier_id").notNull(), // cuenta de identity con rol courier
+    startedAt: at("started_at").notNull(),
+    endedAt: at("ended_at"),
+  },
+  (t) => [
+    // Un turno abierto por repartidor: dos "entrar en turno" simultáneos chocan en la base.
+    uniqueIndex("availability_sessions_open_uq").on(t.courierId).where(sql`${t.endedAt} is null`),
+    check("availability_sessions_range_ck", sql`${t.endedAt} is null or ${t.endedAt} >= ${t.startedAt}`),
+  ],
+);
