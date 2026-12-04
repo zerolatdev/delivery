@@ -226,6 +226,16 @@ export const es = {
   "orders.cancel.tooLate": "El comercio ya aceptó tu pedido; ya no se puede cancelar desde la app.",
   "orders.cancel.failed": "No pudimos cancelar. Inténtalo de nuevo.",
   "orders.error.notFound": "No encontramos este pedido.",
+  "orders.open": "Mis pedidos",
+  "orders.list.title": "Mis pedidos",
+  "orders.list.active": "En curso",
+  "orders.list.past": "Anteriores",
+  "orders.list.summary": "{date} · {count} productos · {total}",
+  "orders.list.summaryOne": "{date} · 1 producto · {total}",
+  "orders.list.empty": "Aún no tienes pedidos.",
+  "orders.list.more": "Ver más",
+  "orders.list.hint": "Toca un pedido para ver el detalle",
+  "orders.list.error": "No pudimos cargar tus pedidos. Revisa tu conexión.",
   "orders.error.load": "No pudimos cargar tu pedido. Revisa tu conexión.",
 } as const;
 

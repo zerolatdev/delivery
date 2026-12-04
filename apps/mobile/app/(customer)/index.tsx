@@ -9,6 +9,7 @@ import { Button, Screen, spacing, Text } from "@/shared/ui";
 function Shortcuts() {
   return (
     <View style={{ gap: spacing.sm, marginTop: spacing.md }}>
+      <Button label={t("orders.open")} variant="secondary" onPress={() => router.push("/orders")} />
       <Button label={t("addresses.open")} variant="secondary" onPress={() => router.push("/addresses")} />
       <Button label={t("privacy.open")} variant="secondary" onPress={() => router.push("/privacy")} />
       <SignOutButton />
