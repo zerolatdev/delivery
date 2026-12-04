@@ -17,6 +17,9 @@ export type StoreId = Brand<string, "StoreId">;
 export type InvalidStore = DomainError<"INVALID_STORE">;
 export type StoreNotPublishable = DomainError<"STORE_NOT_PUBLISHABLE">;
 export type StoreSuspended = DomainError<"STORE_SUSPENDED">;
+export type StoreNotFound = DomainError<"STORE_NOT_FOUND">;
+
+export const storeNotFound = (): StoreNotFound => domainError("not_found", "STORE_NOT_FOUND", "Comercio no encontrado");
 
 export interface StoreProfile {
   readonly name: string;
