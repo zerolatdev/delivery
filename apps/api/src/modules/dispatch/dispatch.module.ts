@@ -1,17 +1,23 @@
 import { Module } from "@nestjs/common";
 import { v7 as uuidv7 } from "uuid";
-import { DbExecutor } from "../../platform/db/index.js";
+import { DbExecutor, UNIT_OF_WORK, type UnitOfWork } from "../../platform/db/index.js";
 import { CATALOG_API, type CatalogApi, CatalogModule } from "../catalog/index.js";
 import { ORDERS_API, type OrdersApi, OrdersModule } from "../orders/index.js";
+import { AcceptDelivery } from "./application/accept-delivery/accept-delivery.handler.js";
 import { CancelDelivery } from "./application/cancel-delivery/cancel-delivery.handler.js";
+import { GetMyDelivery } from "./application/get-my-delivery/get-my-delivery.handler.js";
+import { ListAvailableDeliveries } from "./application/list-available-deliveries/list-available-deliveries.handler.js";
 import { OpenDelivery } from "./application/open-delivery/open-delivery.handler.js";
 import { CancelDeliveryOnOrderCancelled, OpenDeliveryOnOrderAccepted } from "./application/order-events.subscribers.js";
 import { SetAvailability } from "./application/set-availability/set-availability.handler.js";
 import { AVAILABILITY_REPOSITORY, type AvailabilityRepository } from "./domain/ports/availability.repository.js";
 import { DELIVERY_REPOSITORY, type DeliveryRepository } from "./domain/ports/delivery.repository.js";
 import { DELIVERY_SOURCE, type DeliverySource } from "./domain/ports/delivery-source.js";
+import { ORDER_PROGRESS, type OrderProgress } from "./domain/ports/order-progress.js";
 import { CourierAvailabilityController } from "./infrastructure/http/courier-availability.controller.js";
+import { CourierDeliveriesController } from "./infrastructure/http/courier-deliveries.controller.js";
 import { FacadesDeliverySource } from "./infrastructure/orders/facades.delivery-source.js";
+import { OrdersApiOrderProgress } from "./infrastructure/orders/orders-api.order-progress.js";
 import { DrizzleAvailabilityRepository } from "./infrastructure/persistence/drizzle-availability.repository.js";
 import { DrizzleDeliveryRepository } from "./infrastructure/persistence/drizzle-delivery.repository.js";
 
@@ -20,7 +26,7 @@ export const DISPATCH_SUBSCRIBERS = Symbol("DISPATCH_SUBSCRIBERS");
 
 @Module({
   imports: [OrdersModule, CatalogModule],
-  controllers: [CourierAvailabilityController],
+  controllers: [CourierAvailabilityController, CourierDeliveriesController],
   providers: [
     { provide: DELIVERY_REPOSITORY, inject: [DbExecutor], useFactory: (ex: DbExecutor) => new DrizzleDeliveryRepository(ex) },
     { provide: AVAILABILITY_REPOSITORY, inject: [DbExecutor], useFactory: (ex: DbExecutor) => new DrizzleAvailabilityRepository(ex) },
@@ -28,6 +34,19 @@ export const DISPATCH_SUBSCRIBERS = Symbol("DISPATCH_SUBSCRIBERS");
       provide: DELIVERY_SOURCE,
       inject: [ORDERS_API, CATALOG_API],
       useFactory: (orders: OrdersApi, catalog: CatalogApi) => new FacadesDeliverySource(orders, catalog),
+    },
+    { provide: ORDER_PROGRESS, inject: [ORDERS_API], useFactory: (orders: OrdersApi) => new OrdersApiOrderProgress(orders) },
+    {
+      provide: ListAvailableDeliveries,
+      inject: [DELIVERY_REPOSITORY, AVAILABILITY_REPOSITORY],
+      useFactory: (deliveries: DeliveryRepository, availability: AvailabilityRepository) => new ListAvailableDeliveries(deliveries, availability),
+    },
+    { provide: GetMyDelivery, inject: [DELIVERY_REPOSITORY], useFactory: (deliveries: DeliveryRepository) => new GetMyDelivery(deliveries) },
+    {
+      provide: AcceptDelivery,
+      inject: [UNIT_OF_WORK, DELIVERY_REPOSITORY, AVAILABILITY_REPOSITORY, ORDER_PROGRESS],
+      useFactory: (uow: UnitOfWork, deliveries: DeliveryRepository, availability: AvailabilityRepository, orders: OrderProgress) =>
+        new AcceptDelivery({ uow, deliveries, availability, orders }),
     },
     {
       provide: SetAvailability,

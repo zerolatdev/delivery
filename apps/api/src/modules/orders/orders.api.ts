@@ -1,4 +1,4 @@
-import type { GeoPoint, Money } from "../../shared-kernel/index.js";
+import type { DomainError, GeoPoint, Money, Result } from "../../shared-kernel/index.js";
 
 /** Lo que dispatch necesita para abrir la entrega de un pedido aceptado. */
 export interface OrderDeliveryDetails {
@@ -16,10 +16,15 @@ export interface OrderDeliveryDetails {
   };
 }
 
+/** Cambios de la entrega que dispatch informa al pedido (anotaciones en su línea de tiempo). */
+export type DispatchUpdate = { readonly type: "courier_assigned"; readonly courierId: string } | { readonly type: "courier_unassigned" };
+
 /** Fachada de orders para otros módulos. */
 export interface OrdersApi {
   /** `null` si el pedido no existe. */
   deliveryDetails(orderId: string): Promise<OrderDeliveryDetails | null>;
+  /** Falla si el pedido ya no admite el cambio (p. ej. se canceló mientras tanto). */
+  recordDispatchUpdate(orderId: string, update: DispatchUpdate): Promise<Result<void, DomainError>>;
 }
 
 export const ORDERS_API = Symbol("ORDERS_API");

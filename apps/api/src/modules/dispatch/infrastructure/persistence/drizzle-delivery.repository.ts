@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
-import type { DbExecutor } from "../../../../platform/db/index.js";
+import { type DbExecutor, isUniqueViolation } from "../../../../platform/db/index.js";
 import { domainError, err, Money, ok, type Result } from "../../../../shared-kernel/index.js";
 import { Delivery, type DeliveryTimelineEntry } from "../../domain/delivery.js";
 import { ACTIVE_STATUSES } from "../../domain/delivery-status.js";
@@ -110,7 +110,8 @@ export class DrizzleDeliveryRepository implements DeliveryRepository {
     const s = delivery.state;
     const events = delivery.pullPendingEvents();
     if (events.length === 0) return ok(undefined);
-    // Control optimista: solo escribe si nadie avanzó la entrega desde que se leyó.
+    // Control optimista: solo escribe si nadie avanzó la entrega desde que se leyó. El índice de
+    // capacidad (una entrega en curso por repartidor) también cuenta como escritura concurrente.
     const updated = await tx
       .update(deliveries)
       .set({
@@ -122,7 +123,11 @@ export class DrizzleDeliveryRepository implements DeliveryRepository {
         updatedAt: sql`now()`,
       })
       .where(and(eq(deliveries.id, s.id), eq(deliveries.version, s.version - events.length)))
-      .returning({ id: deliveries.id });
+      .returning({ id: deliveries.id })
+      .catch((error: unknown) => {
+        if (isUniqueViolation(error, "deliveries_courier_active_uq")) return [];
+        throw error;
+      });
     if (updated.length === 0) {
       return err(domainError("conflict", "CONCURRENT_MODIFICATION", "La entrega cambió mientras se procesaba"));
     }
