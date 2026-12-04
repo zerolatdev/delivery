@@ -14,8 +14,10 @@ import { PUSH_SENDER, type PushSender } from "./domain/ports/push-sender.js";
 import { notificationLog, pushDeviceChallenges, pushDevices } from "./schema.js";
 
 const CHALLENGE_TTL_MS = 10 * 60_000;
-/** No reenviar el código a un mismo token para la misma cuenta antes de esto (evita usarlo para molestar). */
+/** Como máximo un código por minuto a un mismo token, pida la cuenta que lo pida (evita llenar de avisos un teléfono ajeno). */
 const CHALLENGE_COOLDOWN_MS = 60_000;
+/** Como máximo esta cantidad de tokens distintos desafiados por cuenta y por hora. */
+const CHALLENGES_PER_ACCOUNT_PER_HOUR = 5;
 const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
 
 @Injectable()
@@ -80,8 +82,21 @@ export class PushDevicesService implements PersonalDataSource {
   }
 
   private async sendChallenge(accountId: AccountId, device: RegisterPushDeviceRequest): Promise<void> {
-    const code = randomBytes(32).toString("base64url");
     const now = Date.now();
+    const db = this.executor.get();
+    const [recentForToken] = await db
+      .select({ token: pushDeviceChallenges.token })
+      .from(pushDeviceChallenges)
+      .where(and(eq(pushDeviceChallenges.token, device.token), gt(pushDeviceChallenges.sentAt, new Date(now - CHALLENGE_COOLDOWN_MS))))
+      .limit(1);
+    if (recentForToken) return;
+    const [{ count }] = (await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(pushDeviceChallenges)
+      .where(and(eq(pushDeviceChallenges.accountId, accountId), gt(pushDeviceChallenges.sentAt, new Date(now - 3_600_000))))) as [{ count: number }];
+    if (count >= CHALLENGES_PER_ACCOUNT_PER_HOUR) return;
+
+    const code = randomBytes(32).toString("base64url");
     const values = {
       token: device.token,
       accountId,
@@ -91,8 +106,7 @@ export class PushDevicesService implements PersonalDataSource {
       sentAt: new Date(now),
       expiresAt: new Date(now + CHALLENGE_TTL_MS),
     };
-    const claimed = await this.executor
-      .get()
+    const claimed = await db
       .insert(pushDeviceChallenges)
       .values(values)
       .onConflictDoUpdate({
@@ -101,7 +115,7 @@ export class PushDevicesService implements PersonalDataSource {
         setWhere: lt(pushDeviceChallenges.sentAt, new Date(now - CHALLENGE_COOLDOWN_MS)),
       })
       .returning({ token: pushDeviceChallenges.token });
-    if (claimed.length === 0) return; // ya se envió uno hace poco
+    if (claimed.length === 0) return; // otra petición simultánea ya lo envió
     // Sin datos personales; la app en primer plano lo intercepta y no lo muestra.
     await this.sender.send([
       {
