@@ -13,13 +13,12 @@ import {
   rejectOrderRequestSchema,
 } from "@delivery/shared";
 import { CurrentPrincipal, type Principal, RequireRoles } from "../../../../platform/auth/index.js";
-import { DomainHttpError, unwrapOrThrow, ZodBody } from "../../../../platform/http/index.js";
+import { DomainHttpError, idempotencyKey, unwrapOrThrow, ZodBody } from "../../../../platform/http/index.js";
 import { domainError } from "../../../../shared-kernel/index.js";
 import { GetOrder } from "../../application/get-order/get-order.handler.js";
 import { ListOrders } from "../../application/list-orders/list-orders.handler.js";
 import { type MerchantCommand, MerchantOrderAction } from "../../application/merchant-order-action/merchant-order-action.handler.js";
 import { MERCHANT_STORE_LOOKUP, type MerchantStoreLookup } from "../../domain/ports/merchant-store-lookup.js";
-import { idempotencyKey } from "./idempotency-key.js";
 import { toOrderDto, toOrderListResponse } from "./order.presenter.js";
 
 /** Bandeja del comercio. Todas las acciones aceptan Idempotency-Key (opcional) para reconocer reintentos. */

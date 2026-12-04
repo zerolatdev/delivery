@@ -1,6 +1,6 @@
 import { IDEMPOTENCY_KEY_HEADER, idempotencyKeySchema } from "@delivery/shared";
-import { DomainHttpError } from "../../../../platform/http/index.js";
-import { domainError } from "../../../../shared-kernel/index.js";
+import { DomainHttpError } from "./result-http.js";
+import { domainError } from "../../shared-kernel/index.js";
 
 /** Valida la cabecera; `required: false` para acciones donde es opcional (sin ella no se reconocen reintentos). */
 export function idempotencyKey(raw: string | undefined, required: true): string;

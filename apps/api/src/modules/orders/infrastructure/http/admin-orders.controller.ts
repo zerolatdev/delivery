@@ -1,10 +1,9 @@
 import { Body, Controller, Headers, HttpCode, Param, Post } from "@nestjs/common";
 import { type AdminCancelOrderRequest, adminCancelOrderRequestSchema, IDEMPOTENCY_KEY_HEADER, type OrderResponse } from "@delivery/shared";
 import { CurrentPrincipal, type Principal, RequireRoles } from "../../../../platform/auth/index.js";
-import { unwrapOrThrow, ZodBody } from "../../../../platform/http/index.js";
+import { idempotencyKey, unwrapOrThrow, ZodBody } from "../../../../platform/http/index.js";
 import { CancelOrder } from "../../application/cancel-order/cancel-order.handler.js";
 import { GetOrder } from "../../application/get-order/get-order.handler.js";
-import { idempotencyKey } from "./idempotency-key.js";
 import { toOrderDto } from "./order.presenter.js";
 
 /** Soporte: cancelar un pedido ya aceptado (con motivo y nota obligatoria). */
