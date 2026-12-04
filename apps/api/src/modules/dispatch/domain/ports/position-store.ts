@@ -13,6 +13,8 @@ export interface PositionStore {
   record(courierId: string, deliveryId: string, fixes: readonly PositionFix[], receivedAt: Date): Promise<void>;
   /** Última lectura de la entrega según la hora del teléfono (los lotes llegan desordenados). */
   latestFor(deliveryId: string): Promise<LatestPosition | null>;
+  /** Borra hasta `limit` lecturas anteriores a `cutoff`; devuelve cuántas borró. */
+  purgeOlderThan(cutoff: Date, limit: number): Promise<number>;
 }
 
 export const POSITION_STORE = Symbol("POSITION_STORE");
