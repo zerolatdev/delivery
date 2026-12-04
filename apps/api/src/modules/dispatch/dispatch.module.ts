@@ -9,6 +9,7 @@ import { GetMyDelivery } from "./application/get-my-delivery/get-my-delivery.han
 import { ListAvailableDeliveries } from "./application/list-available-deliveries/list-available-deliveries.handler.js";
 import { OpenDelivery } from "./application/open-delivery/open-delivery.handler.js";
 import { CancelDeliveryOnOrderCancelled, OpenDeliveryOnOrderAccepted } from "./application/order-events.subscribers.js";
+import { RunCourierAction } from "./application/run-courier-action/run-courier-action.handler.js";
 import { SetAvailability } from "./application/set-availability/set-availability.handler.js";
 import { AVAILABILITY_REPOSITORY, type AvailabilityRepository } from "./domain/ports/availability.repository.js";
 import { DELIVERY_REPOSITORY, type DeliveryRepository } from "./domain/ports/delivery.repository.js";
@@ -47,6 +48,11 @@ export const DISPATCH_SUBSCRIBERS = Symbol("DISPATCH_SUBSCRIBERS");
       inject: [UNIT_OF_WORK, DELIVERY_REPOSITORY, AVAILABILITY_REPOSITORY, ORDER_PROGRESS],
       useFactory: (uow: UnitOfWork, deliveries: DeliveryRepository, availability: AvailabilityRepository, orders: OrderProgress) =>
         new AcceptDelivery({ uow, deliveries, availability, orders }),
+    },
+    {
+      provide: RunCourierAction,
+      inject: [UNIT_OF_WORK, DELIVERY_REPOSITORY, ORDER_PROGRESS],
+      useFactory: (uow: UnitOfWork, deliveries: DeliveryRepository, orders: OrderProgress) => new RunCourierAction(uow, deliveries, orders),
     },
     {
       provide: SetAvailability,

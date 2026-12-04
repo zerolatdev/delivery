@@ -16,6 +16,7 @@ import { OrderCommandRunner } from "./application/run-order-command/order-comman
 import { PlaceOrder } from "./application/place-order/place-order.handler.js";
 import { QuoteCheckout } from "./application/quote-checkout/quote-checkout.handler.js";
 import type { OrderId } from "./domain/order.js";
+import type { OrderCommand } from "./domain/order-status.js";
 import { ORDER_REPOSITORY, type OrderRepository } from "./domain/ports/order.repository.js";
 import { ADDRESS_PROVIDER, type AddressProvider } from "./domain/ports/address-provider.js";
 import { DELIVERY_FEE_QUOTER, type DeliveryFeeQuoter } from "./domain/ports/delivery-fee-quoter.js";
@@ -120,6 +121,12 @@ import { ok } from "../../shared-kernel/index.js";
               ? ({ type: "dispatch.courier_assigned", courierId: update.courierId } as const)
               : ({ type: "dispatch.courier_unassigned" } as const);
           const result = await runner.run(orderId, { type: "system", id: null }, command, null, () => true);
+          return result.ok ? ok(undefined) : result;
+        },
+        applyCourierAction: async (orderId, courierId, action) => {
+          const { type, ...details } = action;
+          const command = { type: `courier.${type}`, ...details } as OrderCommand;
+          const result = await runner.run(orderId, { type: "courier", id: courierId }, command, null, () => true);
           return result.ok ? ok(undefined) : result;
         },
       }),
