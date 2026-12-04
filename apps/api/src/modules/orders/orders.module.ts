@@ -6,7 +6,9 @@ import { OUTBOX_WRITER, type OutboxWriter } from "../../platform/outbox/index.js
 import { CATALOG_API, type CatalogApi, CatalogModule } from "../catalog/index.js";
 import { COVERAGE_API, type CoverageApi, CoverageModule } from "../coverage/index.js";
 import { CUSTOMERS_API, type CustomersApi, CustomersModule } from "../customers/index.js";
-import { GetCustomerOrder } from "./application/get-order/get-order.handler.js";
+import { GetOrder } from "./application/get-order/get-order.handler.js";
+import { MerchantOrderAction } from "./application/merchant-order-action/merchant-order-action.handler.js";
+import { OrderCommandRunner } from "./application/run-order-command/order-command-runner.js";
 import { PlaceOrder } from "./application/place-order/place-order.handler.js";
 import { QuoteCheckout } from "./application/quote-checkout/quote-checkout.handler.js";
 import type { OrderId } from "./domain/order.js";
@@ -14,16 +16,19 @@ import { ORDER_REPOSITORY, type OrderRepository } from "./domain/ports/order.rep
 import { ADDRESS_PROVIDER, type AddressProvider } from "./domain/ports/address-provider.js";
 import { DELIVERY_FEE_QUOTER, type DeliveryFeeQuoter } from "./domain/ports/delivery-fee-quoter.js";
 import { MENU_PRICER, type MenuPricer } from "./domain/ports/menu-pricer.js";
+import { MERCHANT_STORE_LOOKUP, type MerchantStoreLookup } from "./domain/ports/merchant-store-lookup.js";
 import { CatalogApiMenuPricer } from "./infrastructure/catalog/catalog-api.menu-pricer.js";
+import { CatalogApiMerchantStoreLookup } from "./infrastructure/catalog/catalog-api.merchant-store-lookup.js";
 import { CoverageApiFeeQuoter } from "./infrastructure/coverage/coverage-api.fee-quoter.js";
 import { CustomersApiAddressProvider } from "./infrastructure/customers/customers-api.address-provider.js";
 import { CheckoutController } from "./infrastructure/http/checkout.controller.js";
+import { MerchantOrdersController } from "./infrastructure/http/merchant-orders.controller.js";
 import { OrdersController } from "./infrastructure/http/orders.controller.js";
 import { DrizzleOrderRepository } from "./infrastructure/persistence/drizzle-order.repository.js";
 
 @Module({
   imports: [CatalogModule, CustomersModule, CoverageModule],
-  controllers: [CheckoutController, OrdersController],
+  controllers: [CheckoutController, OrdersController, MerchantOrdersController],
   providers: [
     { provide: MENU_PRICER, inject: [CATALOG_API], useFactory: (catalog: CatalogApi) => new CatalogApiMenuPricer(catalog) },
     {
@@ -54,7 +59,22 @@ import { DrizzleOrderRepository } from "./infrastructure/persistence/drizzle-ord
           merchantResponseMinutes: env.ORDER_MERCHANT_RESPONSE_MINUTES,
         }),
     },
-    { provide: GetCustomerOrder, inject: [ORDER_REPOSITORY], useFactory: (orders: OrderRepository) => new GetCustomerOrder(orders) },
+    { provide: GetOrder, inject: [ORDER_REPOSITORY], useFactory: (orders: OrderRepository) => new GetOrder(orders) },
+    {
+      provide: MERCHANT_STORE_LOOKUP,
+      inject: [CATALOG_API],
+      useFactory: (catalog: CatalogApi) => new CatalogApiMerchantStoreLookup(catalog),
+    },
+    {
+      provide: OrderCommandRunner,
+      inject: [UNIT_OF_WORK, ORDER_REPOSITORY],
+      useFactory: (uow: UnitOfWork, orders: OrderRepository) => new OrderCommandRunner(uow, orders, () => new Date()),
+    },
+    {
+      provide: MerchantOrderAction,
+      inject: [MERCHANT_STORE_LOOKUP, OrderCommandRunner],
+      useFactory: (stores: MerchantStoreLookup, runner: OrderCommandRunner) => new MerchantOrderAction(stores, runner),
+    },
   ],
 })
 export class OrdersModule {}
