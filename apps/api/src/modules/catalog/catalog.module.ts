@@ -7,6 +7,7 @@ import { GetOwnMenu } from "./application/get-own-menu/get-own-menu.handler.js";
 import { GetStoreMenu } from "./application/get-store-menu/get-store-menu.handler.js";
 import { GetOwnStore } from "./application/get-own-store/get-own-store.handler.js";
 import { ListStores } from "./application/list-stores/list-stores.handler.js";
+import { PriceSelection } from "./application/price-selection/price-selection.handler.js";
 import { PauseStore } from "./application/pause-store/pause-store.handler.js";
 import { PublishStore } from "./application/publish-store/publish-store.handler.js";
 import { SetProductAvailability } from "./application/set-product-availability/set-product-availability.handler.js";
@@ -14,6 +15,7 @@ import { SetStoreSchedule } from "./application/set-store-schedule/set-store-sch
 import { UpsertCategory } from "./application/upsert-category/upsert-category.handler.js";
 import { UpsertProduct } from "./application/upsert-product/upsert-product.handler.js";
 import { UpsertStore } from "./application/upsert-store/upsert-store.handler.js";
+import { CATALOG_API, type CatalogApi } from "./catalog.api.js";
 import { DELIVERY_FEE_QUOTER, type DeliveryFeeQuoter } from "./domain/ports/delivery-fee-quoter.js";
 import { MENU_REPOSITORY, type MenuRepository } from "./domain/ports/menu.repository.js";
 import { STORE_REPOSITORY, type StoreRepository } from "./domain/ports/store.repository.js";
@@ -93,6 +95,19 @@ import { DrizzleStoreRepository } from "./infrastructure/persistence/drizzle-sto
       inject: [STORE_REPOSITORY, MENU_REPOSITORY],
       useFactory: (stores: StoreRepository, menu: MenuRepository) => new GetStoreMenu(stores, menu),
     },
+    {
+      provide: PriceSelection,
+      inject: [STORE_REPOSITORY, MENU_REPOSITORY],
+      useFactory: (stores: StoreRepository, menu: MenuRepository) => new PriceSelection(stores, menu),
+    },
+    {
+      provide: CATALOG_API,
+      inject: [PriceSelection],
+      useFactory: (price: PriceSelection): CatalogApi => ({
+        priceSelection: (storeId, lines, now) => price.execute(storeId, lines, now),
+      }),
+    },
   ],
+  exports: [CATALOG_API],
 })
 export class CatalogModule {}
