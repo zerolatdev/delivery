@@ -54,7 +54,15 @@ function SheetBody({ store, product, onClose }: { store: AddToCartSheetProps["st
     <View style={styles.backdrop}>
       <View style={styles.sheet}>
         <ScrollView contentContainerStyle={styles.content}>
-          <Text variant="title">{product.name}</Text>
+          <View style={styles.header}>
+            <View style={{ flex: 1 }}>
+              <Text variant="title">{product.name}</Text>
+              <Text tone="muted">{formatMoney(product.price.cents)}</Text>
+            </View>
+            <Pressable accessibilityRole="button" accessibilityLabel={t("cart.close")} onPress={onClose} hitSlop={12}>
+              <Text variant="title">✕</Text>
+            </Pressable>
+          </View>
           {product.description && <Text tone="muted">{product.description}</Text>}
           {product.optionGroups.map((group) => {
             const rule = optionRule(group);
@@ -81,21 +89,26 @@ function SheetBody({ store, product, onClose }: { store: AddToCartSheetProps["st
             );
           })}
           <TextField label={t("cart.note.label")} placeholder={t("cart.note.placeholder")} value={note} onChangeText={setNote} maxLength={140} />
+        </ScrollView>
+        <View style={styles.actions}>
           <View style={styles.stepper}>
-            <Button label="−" variant="secondary" disabled={quantity <= 1} onPress={() => setQuantity((q) => q - 1)} />
+            <Pressable accessibilityRole="button" accessibilityLabel={t("cart.decrease")} disabled={quantity <= 1} onPress={() => setQuantity((q) => q - 1)} style={styles.step}>
+              <Text variant="title">−</Text>
+            </Pressable>
             <Text variant="label" accessibilityLabel={t("cart.quantity", { count: quantity })}>
               {String(quantity)}
             </Text>
-            <Button label="+" variant="secondary" disabled={quantity >= MAX_QUANTITY} onPress={() => setQuantity((q) => q + 1)} />
+            <Pressable accessibilityRole="button" accessibilityLabel={t("cart.increase")} disabled={quantity >= MAX_QUANTITY} onPress={() => setQuantity((q) => q + 1)} style={styles.step}>
+              <Text variant="title">+</Text>
+            </Pressable>
           </View>
-        </ScrollView>
-        <View style={styles.actions}>
-          <Button label={t("common.cancel")} variant="secondary" onPress={onClose} />
-          <Button
+          <View style={{ flex: 1 }}>
+            <Button
             label={t("cart.add", { total: formatMoney(unitCents * quantity) })}
             disabled={!product.available || !selectionComplete(product.optionGroups, selected)}
-            onPress={submit}
-          />
+              onPress={submit}
+            />
+          </View>
         </View>
       </View>
     </View>
@@ -110,6 +123,8 @@ const styles = StyleSheet.create({
   option: { flexDirection: "row", gap: spacing.sm, padding: spacing.md, borderRadius: 8, borderWidth: 1, borderColor: colors.textMuted },
   optionChecked: { borderColor: colors.primary, borderWidth: 2 },
   disabled: { opacity: 0.5 },
-  stepper: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.lg },
-  actions: { flexDirection: "row", gap: spacing.sm, padding: spacing.lg, justifyContent: "flex-end" },
+  header: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
+  stepper: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  step: { width: 44, height: 48, alignItems: "center", justifyContent: "center", borderRadius: 8, borderWidth: 1, borderColor: colors.textMuted },
+  actions: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.lg },
 });
