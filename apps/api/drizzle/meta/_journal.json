@@ -106,6 +106,20 @@
       "when": 1796342257368,
       "tag": "0014_catalog_menu",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796405094438,
+      "tag": "0015_orders",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796405103447,
+      "tag": "0016_orders_append_only",
+      "breakpoints": true
     }
   ]
 }
