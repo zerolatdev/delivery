@@ -106,6 +106,17 @@ export const es = {
   "terms.reaccept.privacy": "Política de privacidad",
   "terms.reaccept.checkbox": "Leí y acepto las nuevas versiones",
   "terms.reaccept.accept": "Aceptar y continuar",
+  "catalog.status.open": "Abierto",
+  "catalog.status.closed": "Cerrado",
+  "catalog.status.opensToday": "Abre a las {time}",
+  "catalog.status.opensTomorrow": "Abre mañana a las {time}",
+  "catalog.status.opensOn": "Abre el {day} a las {time}",
+  "catalog.options.exactly": "Elige {count}",
+  "catalog.options.upTo": "Opcional, hasta {max}",
+  "catalog.options.between": "Elige de {min} a {max}",
+  "catalog.error.storeNotFound": "Este comercio ya no está disponible.",
+  "catalog.error.network": "Sin conexión. Revisa tu señal e inténtalo de nuevo.",
+  "catalog.error.unexpected": "Algo salió mal. Inténtalo de nuevo.",
 } as const;
 
 export type MessageKey = keyof typeof es;
