@@ -1,5 +1,5 @@
 import type { OrderReasonCode } from "@delivery/shared";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, type SQL } from "drizzle-orm";
 import { sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import type { DbExecutor } from "../../../../platform/db/index.js";
@@ -9,7 +9,9 @@ import { type OrderTimelineEntry, toDomainEvent } from "../../domain/order-event
 import { Order, type OrderId, type OrderState } from "../../domain/order.js";
 import type {
   ConcurrentModification,
+  OrderListFilter,
   OrderRepository,
+  OrderSummary,
   PlacementKey,
   PlacementKeyTaken,
 } from "../../domain/ports/order.repository.js";
@@ -186,6 +188,29 @@ export class DrizzleOrderRepository implements OrderRepository {
   async timeline(orderId: OrderId): Promise<OrderTimelineEntry[]> {
     const rows = await this.executor.get().select().from(orderEvents).where(eq(orderEvents.orderId, orderId)).orderBy(asc(orderEvents.seq));
     return rows.map(toEntry);
+  }
+
+  async listSummaries(filter: OrderListFilter): Promise<OrderSummary[]> {
+    const conditions: SQL[] = [
+      "storeId" in filter.by ? eq(orders.storeId, filter.by.storeId) : eq(orders.customerId, filter.by.customerId),
+    ];
+    if (filter.status) conditions.push(eq(orders.status, filter.status));
+    if (filter.after) conditions.push(sql`(${orders.createdAt}, ${orders.id}) < (${filter.after.createdAt}, ${filter.after.id})`);
+    return this.executor
+      .get()
+      .select({
+        id: orders.id,
+        storeId: orders.storeId,
+        storeName: orders.storeName,
+        status: orders.status,
+        totalCents: orders.totalCents,
+        itemCount: sql<number>`(select coalesce(sum(${orderLines.quantity}), 0) from ${orderLines} where ${orderLines.orderId} = ${orders.id})::int`,
+        createdAt: orders.createdAt,
+      })
+      .from(orders)
+      .where(and(...conditions))
+      .orderBy(desc(orders.createdAt), desc(orders.id))
+      .limit(filter.limit);
   }
 
   /** `order_events` + outbox en la misma transacción. La clave de la acción va en el último evento (el del comando). */

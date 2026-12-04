@@ -7,6 +7,7 @@ import { CATALOG_API, type CatalogApi, CatalogModule } from "../catalog/index.js
 import { COVERAGE_API, type CoverageApi, CoverageModule } from "../coverage/index.js";
 import { CUSTOMERS_API, type CustomersApi, CustomersModule } from "../customers/index.js";
 import { GetOrder } from "./application/get-order/get-order.handler.js";
+import { ListOrders } from "./application/list-orders/list-orders.handler.js";
 import { MerchantOrderAction } from "./application/merchant-order-action/merchant-order-action.handler.js";
 import { OrderCommandRunner } from "./application/run-order-command/order-command-runner.js";
 import { PlaceOrder } from "./application/place-order/place-order.handler.js";
@@ -23,12 +24,12 @@ import { CoverageApiFeeQuoter } from "./infrastructure/coverage/coverage-api.fee
 import { CustomersApiAddressProvider } from "./infrastructure/customers/customers-api.address-provider.js";
 import { CheckoutController } from "./infrastructure/http/checkout.controller.js";
 import { MerchantOrdersController } from "./infrastructure/http/merchant-orders.controller.js";
-import { OrdersController } from "./infrastructure/http/orders.controller.js";
+import { MyOrdersController, OrdersController } from "./infrastructure/http/orders.controller.js";
 import { DrizzleOrderRepository } from "./infrastructure/persistence/drizzle-order.repository.js";
 
 @Module({
   imports: [CatalogModule, CustomersModule, CoverageModule],
-  controllers: [CheckoutController, OrdersController, MerchantOrdersController],
+  controllers: [CheckoutController, OrdersController, MyOrdersController, MerchantOrdersController],
   providers: [
     { provide: MENU_PRICER, inject: [CATALOG_API], useFactory: (catalog: CatalogApi) => new CatalogApiMenuPricer(catalog) },
     {
@@ -59,6 +60,7 @@ import { DrizzleOrderRepository } from "./infrastructure/persistence/drizzle-ord
           merchantResponseMinutes: env.ORDER_MERCHANT_RESPONSE_MINUTES,
         }),
     },
+    { provide: ListOrders, inject: [ORDER_REPOSITORY], useFactory: (orders: OrderRepository) => new ListOrders(orders) },
     { provide: GetOrder, inject: [ORDER_REPOSITORY], useFactory: (orders: OrderRepository) => new GetOrder(orders) },
     {
       provide: MERCHANT_STORE_LOOKUP,

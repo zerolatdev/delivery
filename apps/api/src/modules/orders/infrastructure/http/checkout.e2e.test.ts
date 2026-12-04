@@ -1,6 +1,12 @@
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
-import { addressResponseSchema, checkoutQuoteResponseSchema, merchantStoreResponseSchema, orderResponseSchema } from "@delivery/shared";
+import {
+  addressResponseSchema,
+  checkoutQuoteResponseSchema,
+  merchantStoreResponseSchema,
+  orderListResponseSchema,
+  orderResponseSchema,
+} from "@delivery/shared";
 import request from "supertest";
 import { v7 as uuidv7 } from "uuid";
 import { eq } from "drizzle-orm";
@@ -247,6 +253,35 @@ describe("checkout y pedidos del cliente", () => {
       expect((await http().get(`/v1/merchant/orders/${id}`).set(other)).status).toBe(404);
       expect((await act(id, "accept", { prepMinutes: 20 }, other)).status).toBe(404);
       expect((await act(id, "accept", { prepMinutes: 20 }, customer)).status).toBe(403);
+    });
+  });
+
+  describe("listados", () => {
+    const list = (path: string, auth: Record<string, string>) =>
+      http().get(path).set(auth).then((r) => ({ status: r.status, body: r.status === 200 ? orderListResponseSchema.parse(r.body) : r.body }));
+
+    it("historial del cliente paginado por cursor, sin repetir ni saltar", async () => {
+      const all = await list("/v1/me/orders?limit=50", customer);
+      expect(all.body.orders.length).toBeGreaterThan(3);
+      const first = await list("/v1/me/orders?limit=2", customer);
+      const second = await list(`/v1/me/orders?limit=2&cursor=${first.body.nextCursor}`, customer);
+      expect([...first.body.orders, ...second.body.orders].map((o: { id: string }) => o.id)).toEqual(
+        all.body.orders.slice(0, 4).map((o: { id: string }) => o.id),
+      );
+      expect(all.body.orders[0]).toMatchObject({ storeName: "Asadero", itemCount: 1 });
+    });
+
+    it("bandeja del comercio filtrada por estado; otro cliente no ve pedidos ajenos", async () => {
+      const ready = await list("/v1/merchant/orders?status=READY_FOR_PICKUP", merchant);
+      expect(ready.body.orders.length).toBeGreaterThan(0);
+      expect(new Set(ready.body.orders.map((o: { status: string }) => o.status))).toEqual(new Set(["READY_FOR_PICKUP"]));
+      expect((await list("/v1/me/orders", await account("customer"))).body.orders).toEqual([]);
+      expect((await list("/v1/merchant/orders", await account("merchant"))).body.orders).toEqual([]);
+    });
+
+    it("400 con un cursor inválido o un estado desconocido", async () => {
+      expect((await list("/v1/me/orders?cursor=basura", customer)).status).toBe(400);
+      expect((await list("/v1/merchant/orders?status=COOKING", merchant)).status).toBe(400);
     });
   });
 });

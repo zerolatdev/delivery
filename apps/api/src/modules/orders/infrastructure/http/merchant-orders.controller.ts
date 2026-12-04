@@ -1,10 +1,13 @@
-import { Body, Controller, Get, Headers, HttpCode, Inject, Param, Post } from "@nestjs/common";
+import { Body, Controller, Get, Headers, HttpCode, Inject, Param, Post, Query } from "@nestjs/common";
 import {
   type AcceptOrderRequest,
   acceptOrderRequestSchema,
   IDEMPOTENCY_KEY_HEADER,
   type MerchantCancelOrderRequest,
   merchantCancelOrderRequestSchema,
+  type OrderListQuery,
+  orderListQuerySchema,
+  type OrderListResponse,
   type OrderResponse,
   type RejectOrderRequest,
   rejectOrderRequestSchema,
@@ -13,10 +16,11 @@ import { CurrentPrincipal, type Principal, RequireRoles } from "../../../../plat
 import { DomainHttpError, unwrapOrThrow, ZodBody } from "../../../../platform/http/index.js";
 import { domainError } from "../../../../shared-kernel/index.js";
 import { GetOrder } from "../../application/get-order/get-order.handler.js";
+import { ListOrders } from "../../application/list-orders/list-orders.handler.js";
 import { type MerchantCommand, MerchantOrderAction } from "../../application/merchant-order-action/merchant-order-action.handler.js";
 import { MERCHANT_STORE_LOOKUP, type MerchantStoreLookup } from "../../domain/ports/merchant-store-lookup.js";
 import { idempotencyKey } from "./idempotency-key.js";
-import { toOrderDto } from "./order.presenter.js";
+import { toOrderDto, toOrderListResponse } from "./order.presenter.js";
 
 /** Bandeja del comercio. Todas las acciones aceptan Idempotency-Key (opcional) para reconocer reintentos. */
 @RequireRoles("merchant")
@@ -26,7 +30,16 @@ export class MerchantOrdersController {
     private readonly action: MerchantOrderAction,
     private readonly getOrder: GetOrder,
     @Inject(MERCHANT_STORE_LOOKUP) private readonly stores: MerchantStoreLookup,
+    private readonly listOrders: ListOrders,
   ) {}
+
+  /** Bandeja: `?status=PLACED` para los nuevos. Una cuenta sin comercio ve la lista vacía. */
+  @Get()
+  async list(@CurrentPrincipal() principal: Principal, @Query(new ZodBody(orderListQuerySchema)) query: OrderListQuery): Promise<OrderListResponse> {
+    const storeId = await this.stores.storeIdOf(principal.accountId);
+    if (!storeId) return { orders: [], nextCursor: null };
+    return toOrderListResponse(unwrapOrThrow(await this.listOrders.execute({ ...query, by: { storeId } })));
+  }
 
   @Get(":id")
   async get(@CurrentPrincipal() principal: Principal, @Param("id") id: string): Promise<OrderResponse> {

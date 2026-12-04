@@ -1,5 +1,6 @@
 import type { DomainError, Result } from "../../../../shared-kernel/index.js";
 import type { OrderTimelineEntry } from "../order-events.js";
+import type { OrderStatus } from "../order-status.js";
 import type { Order, OrderId } from "../order.js";
 
 /** Clave de idempotencia del POST /v1/orders y huella del cuerpo (para detectar reuso con otro pedido). */
@@ -30,6 +31,28 @@ export interface OrderRepository {
   /** ¿Ya se registró una acción con esta clave sobre el pedido? (reintento tras un corte de señal). */
   hasTransition(orderId: OrderId, idempotencyKey: string): Promise<boolean>;
   timeline(orderId: OrderId): Promise<OrderTimelineEntry[]>;
+  /** Más recientes primero. */
+  listSummaries(filter: OrderListFilter): Promise<OrderSummary[]>;
+}
+
+/** Fila de un listado (bandeja del comercio, historial del cliente). */
+export interface OrderSummary {
+  readonly id: string;
+  readonly storeId: string;
+  readonly storeName: string;
+  readonly status: OrderStatus;
+  readonly totalCents: number;
+  /** Unidades pedidas (suma de cantidades). */
+  readonly itemCount: number;
+  readonly createdAt: Date;
+}
+
+export interface OrderListFilter {
+  readonly by: { readonly storeId: string } | { readonly customerId: string };
+  readonly status?: OrderStatus;
+  /** Último elemento de la página anterior; el orden es `createdAt` y luego `id`, descendente. */
+  readonly after?: { readonly createdAt: Date; readonly id: string };
+  readonly limit: number;
 }
 
 export const ORDER_REPOSITORY = Symbol("ORDER_REPOSITORY");

@@ -137,5 +137,29 @@ export function orderRepositoryContract(name: string, setup: () => Promise<Order
       expect((await h.repo.findById(id))?.state).toMatchObject({ status: "ACCEPTED", seq: 2 });
       expect(await h.outboxTypes(id)).toEqual(["orders.placed", "orders.accepted"]);
     });
+
+    it("lista resúmenes del cliente, más recientes primero, paginando sin saltos con fechas empatadas", async () => {
+      const customerId = uuidv7();
+      const created = [orderFixture(customerId), orderFixture(customerId), orderFixture(customerId)];
+      for (const o of created) unwrap(await h.repo.create(o, { key: uuidv7(), requestHash: "h" }));
+      const expected = created.map((o) => o.state.id).sort().reverse(); // misma fecha: desempata el id
+
+      const first = await h.repo.listSummaries({ by: { customerId }, limit: 2 });
+      expect(first.map((o) => o.id)).toEqual(expected.slice(0, 2));
+      expect(first[0]).toMatchObject({ storeName: "Asadero El Zumbeño", status: "PLACED", totalCents: 1400, itemCount: 3 });
+      const last = first[1]!;
+      const second = await h.repo.listSummaries({ by: { customerId }, after: { createdAt: last.createdAt, id: last.id }, limit: 2 });
+      expect(second.map((o) => o.id)).toEqual(expected.slice(2));
+    });
+
+    it("filtra por comercio y por estado", async () => {
+      const order = (await h.repo.findById((await placed()).state.id))!;
+      const storeId = order.state.storeId;
+      expect((await h.repo.listSummaries({ by: { storeId }, limit: 10 })).map((o) => o.id)).toEqual([order.state.id]);
+      order.apply(merchant, { type: "merchant.accept", prepMinutes: 20 }, later(1));
+      unwrap(await h.repo.save(order, null));
+      expect(await h.repo.listSummaries({ by: { storeId }, status: "PLACED", limit: 10 })).toEqual([]);
+      expect((await h.repo.listSummaries({ by: { storeId }, status: "ACCEPTED", limit: 10 })).map((o) => o.status)).toEqual(["ACCEPTED"]);
+    });
   });
 }

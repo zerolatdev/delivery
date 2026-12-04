@@ -4,7 +4,9 @@ import { type OrderTimelineEntry, toDomainEvent } from "../../src/modules/orders
 import { Order, type OrderId, type OrderState } from "../../src/modules/orders/domain/order.js";
 import type {
   ConcurrentModification,
+  OrderListFilter,
   OrderRepository,
+  OrderSummary,
   PlacementKey,
   PlacementKeyTaken,
 } from "../../src/modules/orders/domain/ports/order.repository.js";
@@ -68,6 +70,25 @@ export class InMemoryOrderRepository implements OrderRepository {
 
   async timeline(orderId: OrderId): Promise<OrderTimelineEntry[]> {
     return (this.orders.get(orderId)?.timeline ?? []).map(({ idempotencyKey: _key, ...entry }) => entry);
+  }
+
+  async listSummaries(filter: OrderListFilter): Promise<OrderSummary[]> {
+    const after = filter.after;
+    return [...this.orders.values()]
+      .map(({ state: s }) => ({
+        id: s.id as string,
+        storeId: s.storeId,
+        storeName: s.storeName,
+        status: s.status,
+        totalCents: s.pricing.total.cents,
+        itemCount: s.lines.reduce((n, l) => n + l.quantity, 0),
+        createdAt: s.createdAt,
+      }))
+      .filter((o) => ("storeId" in filter.by ? o.storeId === filter.by.storeId : this.orders.get(o.id)?.state.customerId === filter.by.customerId))
+      .filter((o) => !filter.status || o.status === filter.status)
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || (a.id < b.id ? 1 : -1))
+      .filter((o) => !after || o.createdAt < after.createdAt || (o.createdAt.getTime() === after.createdAt.getTime() && o.id < after.id))
+      .slice(0, filter.limit);
   }
 
   private append(order: Order, events: OrderTimelineEntry[], idempotencyKey: string | null): void {
