@@ -92,6 +92,13 @@
       "when": 1796338095534,
       "tag": "0012_platform_processed_events",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796342177358,
+      "tag": "0013_catalog_stores",
+      "breakpoints": true
     }
   ]
 }
