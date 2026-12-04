@@ -155,6 +155,13 @@
       "when": 1796417403135,
       "tag": "0021_dispatch_availability_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796420129051,
+      "tag": "0022_courier_positions",
+      "breakpoints": true
     }
   ]
 }

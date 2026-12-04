@@ -1,6 +1,6 @@
 import { DELIVERY_STATUSES } from "@delivery/shared";
 import { sql } from "drizzle-orm";
-import { type AnyPgColumn, check, index, integer, pgSchema, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { type AnyPgColumn, check, index, integer, pgSchema, primaryKey, real, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { geographyPoint } from "../../../../platform/db/index.js";
 
 export const dispatchSchema = pgSchema("dispatch");
@@ -85,5 +85,28 @@ export const availabilitySessions = dispatchSchema.table(
     // Un turno abierto por repartidor: dos "entrar en turno" simultáneos chocan en la base.
     uniqueIndex("availability_sessions_open_uq").on(t.courierId).where(sql`${t.endedAt} is null`),
     check("availability_sessions_range_ck", sql`${t.endedAt} is null or ${t.endedAt} >= ${t.startedAt}`),
+  ],
+);
+
+/**
+ * Ubicaciones del repartidor durante una entrega (D13). Dato personal: retención limitada (T3).
+ * Clave natural (repartidor, hora del teléfono): reenviar un lote no duplica.
+ */
+export const courierPositions = dispatchSchema.table(
+  "courier_positions",
+  {
+    courierId: uuid("courier_id").notNull(),
+    recordedAt: at("recorded_at").notNull(),
+    receivedAt: at("received_at").notNull(),
+    deliveryId: uuid("delivery_id").notNull().references(() => deliveries.id),
+    location: geographyPoint("location").notNull(),
+    accuracyM: real("accuracy_m").notNull(),
+    speedMps: real("speed_mps"),
+    headingDeg: real("heading_deg"),
+  },
+  (t) => [
+    primaryKey({ columns: [t.courierId, t.recordedAt] }),
+    index("courier_positions_delivery_idx").on(t.deliveryId, t.recordedAt.desc()),
+    index("courier_positions_recorded_idx").on(t.recordedAt),
   ],
 );

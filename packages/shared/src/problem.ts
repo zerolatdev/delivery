@@ -42,6 +42,7 @@ export const errorCodeSchema = z.enum([
   "ALREADY_ASSIGNED",
   "HAS_ACTIVE_DELIVERY",
   "COURIER_OFFLINE",
+  "NO_ACTIVE_DELIVERY",
   // Notificaciones
   "PUSH_DEVICE_CHALLENGE_INVALID",
 ]);
