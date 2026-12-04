@@ -126,6 +126,14 @@ export const es = {
   "catalog.error.storeNotFound": "Este comercio ya no está disponible.",
   "catalog.error.network": "Sin conexión. Revisa tu señal e inténtalo de nuevo.",
   "catalog.error.unexpected": "Algo salió mal. Inténtalo de nuevo.",
+  "cart.add": "Agregar · {total}",
+  "cart.bar": "{count} en tu pedido · {store}",
+  "cart.quantity": "Cantidad: {count}",
+  "cart.note.label": "Nota para el comercio (opcional)",
+  "cart.note.placeholder": "Ej.: sin cebolla",
+  "cart.otherStore.title": "¿Empezar un pedido nuevo?",
+  "cart.otherStore.body": "Tu carrito tiene productos de {store}. Un pedido solo puede ser de un comercio.",
+  "cart.otherStore.replace": "Vaciar y agregar",
 } as const;
 
 export type MessageKey = keyof typeof es;

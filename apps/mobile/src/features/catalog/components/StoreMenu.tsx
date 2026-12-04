@@ -1,5 +1,5 @@
 import type { MenuProductDto } from "@delivery/shared";
-import { ActivityIndicator, SectionList, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Pressable, SectionList, StyleSheet, View } from "react-native";
 import { t } from "@/shared/lib/i18n/t";
 import { Button, colors, spacing, Text } from "@/shared/ui";
 import { useStoreMenu } from "../api/catalog";
@@ -34,8 +34,14 @@ function ProductRow({ product }: { product: MenuProductDto }) {
   );
 }
 
-/** Menú de un comercio para el cliente. Solo lectura: el carrito llega con los pedidos (Fase 6). */
-export function StoreMenu({ storeId }: { storeId: string }) {
+export interface StoreMenuProps {
+  storeId: string;
+  /** Tocar un producto disponible con el comercio abierto (la ruta abre el carrito). */
+  onSelectProduct?: (store: { id: string; name: string }, product: MenuProductDto) => void;
+}
+
+/** Menú de un comercio para el cliente. */
+export function StoreMenu({ storeId, onSelectProduct }: StoreMenuProps) {
   const menu = useStoreMenu(storeId);
 
   if (menu.isPending) return <ActivityIndicator style={styles.center} />;
@@ -72,7 +78,15 @@ export function StoreMenu({ storeId }: { storeId: string }) {
           {section.title}
         </Text>
       )}
-      renderItem={({ item }) => <ProductRow product={item} />}
+      renderItem={({ item }) =>
+        onSelectProduct && store.isOpen && item.available ? (
+          <Pressable accessibilityRole="button" onPress={() => onSelectProduct({ id: store.id, name: store.name }, item)}>
+            <ProductRow product={item} />
+          </Pressable>
+        ) : (
+          <ProductRow product={item} />
+        )
+      }
     />
   );
 }
