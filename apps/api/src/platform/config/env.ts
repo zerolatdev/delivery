@@ -17,6 +17,9 @@ const envSchema = z.object({
   OUTBOX_RETENTION_DAYS: z.coerce.number().int().positive().default(30),
   // Minutos que tiene el comercio para aceptar un pedido antes de que se cancele solo (decisión P6).
   ORDER_MERCHANT_RESPONSE_MINUTES: z.coerce.number().int().min(1).max(60).default(5),
+  // Revisión de plazos vencidos. Sin valor: activa salvo con NODE_ENV=test (las pruebas llaman runOnce).
+  ORDER_DEADLINES_ENABLED: z.stringbool().optional(),
+  ORDER_DEADLINES_POLL_MS: z.coerce.number().int().positive().default(30_000),
 });
 
 export type Env = z.infer<typeof envSchema>;

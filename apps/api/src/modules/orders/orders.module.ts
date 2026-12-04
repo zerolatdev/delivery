@@ -2,10 +2,13 @@ import { Module } from "@nestjs/common";
 import { v7 as uuidv7 } from "uuid";
 import { ENV, type Env } from "../../platform/config/index.js";
 import { DbExecutor, UNIT_OF_WORK, type UnitOfWork } from "../../platform/db/index.js";
+import { LOGGER } from "../../platform/logger/index.js";
 import { OUTBOX_WRITER, type OutboxWriter } from "../../platform/outbox/index.js";
 import { CATALOG_API, type CatalogApi, CatalogModule } from "../catalog/index.js";
 import { COVERAGE_API, type CoverageApi, CoverageModule } from "../coverage/index.js";
 import { CUSTOMERS_API, type CustomersApi, CustomersModule } from "../customers/index.js";
+import { CancelOrder } from "./application/cancel-order/cancel-order.handler.js";
+import { ExpireUnansweredOrders } from "./application/expire-unanswered-orders/expire-unanswered-orders.handler.js";
 import { GetOrder } from "./application/get-order/get-order.handler.js";
 import { ListOrders } from "./application/list-orders/list-orders.handler.js";
 import { MerchantOrderAction } from "./application/merchant-order-action/merchant-order-action.handler.js";
@@ -22,14 +25,16 @@ import { CatalogApiMenuPricer } from "./infrastructure/catalog/catalog-api.menu-
 import { CatalogApiMerchantStoreLookup } from "./infrastructure/catalog/catalog-api.merchant-store-lookup.js";
 import { CoverageApiFeeQuoter } from "./infrastructure/coverage/coverage-api.fee-quoter.js";
 import { CustomersApiAddressProvider } from "./infrastructure/customers/customers-api.address-provider.js";
+import { AdminOrdersController } from "./infrastructure/http/admin-orders.controller.js";
 import { CheckoutController } from "./infrastructure/http/checkout.controller.js";
+import { OrderDeadlinesPoller, type PollerLogger } from "./infrastructure/jobs/order-deadlines.poller.js";
 import { MerchantOrdersController } from "./infrastructure/http/merchant-orders.controller.js";
 import { MyOrdersController, OrdersController } from "./infrastructure/http/orders.controller.js";
 import { DrizzleOrderRepository } from "./infrastructure/persistence/drizzle-order.repository.js";
 
 @Module({
   imports: [CatalogModule, CustomersModule, CoverageModule],
-  controllers: [CheckoutController, OrdersController, MyOrdersController, MerchantOrdersController],
+  controllers: [CheckoutController, OrdersController, MyOrdersController, MerchantOrdersController, AdminOrdersController],
   providers: [
     { provide: MENU_PRICER, inject: [CATALOG_API], useFactory: (catalog: CatalogApi) => new CatalogApiMenuPricer(catalog) },
     {
@@ -76,6 +81,18 @@ import { DrizzleOrderRepository } from "./infrastructure/persistence/drizzle-ord
       provide: MerchantOrderAction,
       inject: [MERCHANT_STORE_LOOKUP, OrderCommandRunner],
       useFactory: (stores: MerchantStoreLookup, runner: OrderCommandRunner) => new MerchantOrderAction(stores, runner),
+    },
+    { provide: CancelOrder, inject: [OrderCommandRunner], useFactory: (runner: OrderCommandRunner) => new CancelOrder(runner) },
+    {
+      provide: ExpireUnansweredOrders,
+      inject: [ORDER_REPOSITORY, OrderCommandRunner],
+      useFactory: (orders: OrderRepository, runner: OrderCommandRunner) => new ExpireUnansweredOrders(orders, runner, () => new Date()),
+    },
+    {
+      provide: OrderDeadlinesPoller,
+      inject: [ExpireUnansweredOrders, LOGGER, ENV],
+      useFactory: (expire: ExpireUnansweredOrders, logger: PollerLogger, env: Env) =>
+        new OrderDeadlinesPoller(expire, logger, env.ORDER_DEADLINES_POLL_MS, env.ORDER_DEADLINES_ENABLED ?? env.NODE_ENV !== "test"),
     },
   ],
 })

@@ -161,5 +161,18 @@ export function orderRepositoryContract(name: string, setup: () => Promise<Order
       expect(await h.repo.listSummaries({ by: { storeId }, status: "PLACED", limit: 10 })).toEqual([]);
       expect((await h.repo.listSummaries({ by: { storeId }, status: "ACCEPTED", limit: 10 })).map((o) => o.status)).toEqual(["ACCEPTED"]);
     });
+
+    it("encuentra solo los PLACED con el plazo del comercio vencido", async () => {
+      const due = later(5); // plazo del fixture: now + 5 min
+      const pending = await placed();
+      const accepted = (await h.repo.findById((await placed()).state.id))!;
+      accepted.apply(merchant, { type: "merchant.accept", prepMinutes: 20 }, later(1));
+      unwrap(await h.repo.save(accepted, null));
+
+      const atDeadline = await h.repo.findOverdueForResponse(due, 1000);
+      expect(atDeadline).toContain(pending.state.id);
+      expect(atDeadline).not.toContain(accepted.state.id);
+      expect(await h.repo.findOverdueForResponse(new Date(due.getTime() - 1), 1000)).not.toContain(pending.state.id);
+    });
   });
 }

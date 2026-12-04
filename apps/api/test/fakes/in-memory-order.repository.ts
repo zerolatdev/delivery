@@ -91,6 +91,15 @@ export class InMemoryOrderRepository implements OrderRepository {
       .slice(0, filter.limit);
   }
 
+  async findOverdueForResponse(now: Date, limit: number): Promise<OrderId[]> {
+    return [...this.orders.values()]
+      .map((o) => o.state)
+      .filter((s) => s.status === "PLACED" && s.merchantResponseDueAt !== null && s.merchantResponseDueAt <= now)
+      .sort((a, b) => a.merchantResponseDueAt!.getTime() - b.merchantResponseDueAt!.getTime())
+      .slice(0, limit)
+      .map((s) => s.id);
+  }
+
   private append(order: Order, events: OrderTimelineEntry[], idempotencyKey: string | null): void {
     const s = order.state;
     const stored = this.orders.get(s.id);
