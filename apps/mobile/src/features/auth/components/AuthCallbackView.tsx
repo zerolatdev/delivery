@@ -1,5 +1,5 @@
 import * as Linking from "expo-linking";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import type { MessageKey } from "@/shared/lib/i18n/es";
@@ -18,7 +18,12 @@ const FAILURE: Record<Exclude<CallbackResult, "ok">, MessageKey> = {
 /** Destino de los enlaces de correo: crea la sesión y la navegación raíz decide la pantalla. */
 export function AuthCallbackView() {
   const { session } = useAppServices();
-  const url = Linking.useLinkingURL();
+  const params = useLocalSearchParams<Record<string, string>>();
+  const linkingUrl = Linking.useLinkingURL();
+  // Los parámetros que expo-router ya leyó de la ruta: en Expo Go `useLinkingURL()` llega null.
+  // La URL cruda solo hace falta para errores que Supabase manda en el fragmento (#error=…).
+  const query = new URLSearchParams(params).toString();
+  const url = query ? `auth-callback?${query}` : linkingUrl;
   const [failure, setFailure] = useState<MessageKey | null>(null);
   const handled = useRef<string | null>(null);
 
@@ -31,7 +36,9 @@ export function AuthCallbackView() {
     });
   }, [url, session]);
 
-  if (!failure) {
+  // Sin parámetros no hay nada que verificar: mejor un mensaje que un spinner infinito.
+  const shown: MessageKey | null = url ? failure : "auth.callback.invalid";
+  if (!shown) {
     return (
       <View style={{ alignItems: "center", gap: spacing.md }}>
         <ActivityIndicator />
@@ -41,7 +48,7 @@ export function AuthCallbackView() {
   }
   return (
     <View style={{ alignSelf: "stretch", gap: spacing.md }}>
-      <Text style={{ textAlign: "center" }}>{t(failure)}</Text>
+      <Text style={{ textAlign: "center" }}>{t(shown)}</Text>
       <Button label={t("auth.backToStart")} variant="secondary" onPress={() => router.replace("/")} />
     </View>
   );
