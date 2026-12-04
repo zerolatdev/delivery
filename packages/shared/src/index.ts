@@ -5,6 +5,7 @@ export * from "./catalog";
 export * from "./consents";
 export * from "./coverage";
 export * from "./customer-profile";
+export * from "./dispatch";
 export * from "./health";
 export * from "./idempotency";
 export * from "./legal";
