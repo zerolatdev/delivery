@@ -1,1 +1,1 @@
-export { DispatchModule } from "./dispatch.module.js";
+export { DISPATCH_SUBSCRIBERS, DispatchModule } from "./dispatch.module.js";

@@ -3,7 +3,7 @@ import { ConfigModule } from "./platform/config/config.module.js";
 import { DbModule } from "./platform/db/db.module.js";
 import { CatalogModule } from "./modules/catalog/index.js";
 import { CoverageModule } from "./modules/coverage/index.js";
-import { DispatchModule } from "./modules/dispatch/index.js";
+import { DISPATCH_SUBSCRIBERS, DispatchModule } from "./modules/dispatch/index.js";
 import { CUSTOMERS_DATA_SOURCES, CUSTOMERS_SUBSCRIBERS, CustomersModule } from "./modules/customers/index.js";
 import { IDENTITY_DATA_SOURCES, IDENTITY_SUBSCRIBERS, IdentityModule } from "./modules/identity/index.js";
 import { LegalModule } from "./modules/legal/index.js";
@@ -32,8 +32,8 @@ import { PrivacyModule } from "./platform/privacy/index.js";
     DispatchModule,
     NotificationsModule,
     OutboxRelayModule.forRoot({
-      imports: [IdentityModule, CustomersModule, NotificationsModule],
-      subscribers: [IDENTITY_SUBSCRIBERS, CUSTOMERS_SUBSCRIBERS, NOTIFICATIONS_SUBSCRIBERS],
+      imports: [IdentityModule, CustomersModule, NotificationsModule, DispatchModule],
+      subscribers: [IDENTITY_SUBSCRIBERS, CUSTOMERS_SUBSCRIBERS, NOTIFICATIONS_SUBSCRIBERS, DISPATCH_SUBSCRIBERS],
     }),
     PrivacyModule.forRoot({
       imports: [IdentityModule, CustomersModule, NotificationsModule],

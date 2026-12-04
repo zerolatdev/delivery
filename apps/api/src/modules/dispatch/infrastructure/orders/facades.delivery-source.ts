@@ -1,0 +1,26 @@
+import type { CatalogApi } from "../../../catalog/index.js";
+import type { OrdersApi } from "../../../orders/index.js";
+import type { OpenDeliveryInput } from "../../domain/delivery.js";
+import type { DeliverySource } from "../../domain/ports/delivery-source.js";
+
+export class FacadesDeliverySource implements DeliverySource {
+  constructor(
+    private readonly orders: OrdersApi,
+    private readonly catalog: CatalogApi,
+  ) {}
+
+  async forOrder(orderId: string): Promise<Omit<OpenDeliveryInput, "id"> | null> {
+    const order = await this.orders.deliveryDetails(orderId);
+    if (!order) return null;
+    const pickup = await this.catalog.storeLocation(order.storeId);
+    if (!pickup) return null;
+    return {
+      orderId: order.orderId,
+      customerId: order.customerId,
+      merchantName: order.storeName,
+      pickup,
+      dropoff: order.dropoff,
+      cashToCollect: order.cashToCollect,
+    };
+  }
+}

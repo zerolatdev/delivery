@@ -28,6 +28,8 @@ export interface CatalogApi {
   priceSelection(storeId: string, lines: readonly SelectionLine[], now: Date): Promise<SelectionQuote | null>;
   /** Comercio de la cuenta merchant (uno por cuenta en el MVP); `null` si no tiene. */
   storeIdOfOwner(accountId: string): Promise<string | null>;
+  /** Dónde retirar los pedidos del comercio (dispatch); `null` si no existe. */
+  storeLocation(storeId: string): Promise<GeoPoint | null>;
 }
 
 export const CATALOG_API = Symbol("CATALOG_API");
