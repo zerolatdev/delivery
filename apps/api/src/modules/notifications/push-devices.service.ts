@@ -6,7 +6,7 @@ import {
   type RegisterPushDeviceResponse,
   type VerifyPushDeviceRequest,
 } from "@delivery/shared";
-import { and, asc, eq, gt, inArray, lt, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, lt, or, sql } from "drizzle-orm";
 import { DbExecutor, UNIT_OF_WORK, type UnitOfWork } from "../../platform/db/index.js";
 import type { PersonalDataSource } from "../../platform/privacy/index.js";
 import { type AccountId, type DomainError, domainError, err, ok, type Result } from "../../shared-kernel/index.js";
@@ -18,6 +18,10 @@ const CHALLENGE_TTL_MS = 10 * 60_000;
 const CHALLENGE_COOLDOWN_MS = 60_000;
 /** Como máximo esta cantidad de tokens distintos desafiados por cuenta y por hora. */
 const CHALLENGES_PER_ACCOUNT_PER_HOUR = 5;
+const rateLimited = (ms: number): RegisterPushDeviceResponse => ({
+  status: "rate_limited",
+  retryAfterSeconds: Math.max(1, Math.ceil(ms / 1000)),
+});
 const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
 
 @Injectable()
@@ -46,8 +50,8 @@ export class PushDevicesService implements PersonalDataSource {
         setWhere: or(eq(pushDevices.accountId, accountId), eq(pushDevices.installationId, device.installationId)),
       })
       .returning({ token: pushDevices.token });
-    if (saved.length === 0) await this.sendChallenge(accountId, device);
-    return { status: saved.length > 0 ? "registered" : "verification_sent" };
+    if (saved.length > 0) return { status: "registered" };
+    return this.sendChallenge(accountId, device);
   }
 
   /** La instalación devuelve el código que recibió por push: el token pasa a esta cuenta. */
@@ -81,20 +85,23 @@ export class PushDevicesService implements PersonalDataSource {
     });
   }
 
-  private async sendChallenge(accountId: AccountId, device: RegisterPushDeviceRequest): Promise<void> {
+  private async sendChallenge(accountId: AccountId, device: RegisterPushDeviceRequest): Promise<RegisterPushDeviceResponse> {
     const now = Date.now();
     const db = this.executor.get();
     const [recentForToken] = await db
-      .select({ token: pushDeviceChallenges.token })
+      .select({ sentAt: pushDeviceChallenges.sentAt })
       .from(pushDeviceChallenges)
       .where(and(eq(pushDeviceChallenges.token, device.token), gt(pushDeviceChallenges.sentAt, new Date(now - CHALLENGE_COOLDOWN_MS))))
+      .orderBy(desc(pushDeviceChallenges.sentAt))
       .limit(1);
-    if (recentForToken) return;
+    if (recentForToken) {
+      return rateLimited(recentForToken.sentAt.getTime() + CHALLENGE_COOLDOWN_MS - now);
+    }
     const [{ count }] = (await db
       .select({ count: sql<number>`count(*)::int` })
       .from(pushDeviceChallenges)
       .where(and(eq(pushDeviceChallenges.accountId, accountId), gt(pushDeviceChallenges.sentAt, new Date(now - 3_600_000))))) as [{ count: number }];
-    if (count >= CHALLENGES_PER_ACCOUNT_PER_HOUR) return;
+    if (count >= CHALLENGES_PER_ACCOUNT_PER_HOUR) return rateLimited(3_600_000);
 
     const code = randomBytes(32).toString("base64url");
     const values = {
@@ -115,7 +122,7 @@ export class PushDevicesService implements PersonalDataSource {
         setWhere: lt(pushDeviceChallenges.sentAt, new Date(now - CHALLENGE_COOLDOWN_MS)),
       })
       .returning({ token: pushDeviceChallenges.token });
-    if (claimed.length === 0) return; // otra petición simultánea ya lo envió
+    if (claimed.length === 0) return rateLimited(CHALLENGE_COOLDOWN_MS); // otra petición simultánea ya lo envió
     // Sin datos personales; la app en primer plano lo intercepta y no lo muestra.
     await this.sender.send([
       {
@@ -125,6 +132,7 @@ export class PushDevicesService implements PersonalDataSource {
         data: { type: PUSH_DEVICE_CHALLENGE_TYPE, code },
       },
     ]);
+    return { status: "verification_sent" };
   }
 
   /** Al cerrar sesión. Solo borra tokens propios; borrar uno inexistente no es error. */

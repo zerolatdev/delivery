@@ -151,11 +151,14 @@ describe("PUT/DELETE /v1/me/push-devices", () => {
     await register(luis.token, reinstalada).expect(200);
     const code = codeSentTo(device.token);
     const enviados = push.sent.length;
-    await register(luis.token, reinstalada).expect(200);
+    const again = await register(luis.token, reinstalada).expect(200);
+    expect(again.body).toMatchObject({ status: "rate_limited" });
+    expect(again.body.retryAfterSeconds).toBeGreaterThan(0);
     expect(push.sent).toHaveLength(enviados);
 
     // Otra cuenta tampoco puede provocar otro aviso al mismo teléfono dentro del minuto.
-    await register(intruso.token, { token: device.token, installationId: uuidv7() }).expect(200);
+    const otro = await register(intruso.token, { token: device.token, installationId: uuidv7() }).expect(200);
+    expect(otro.body.status).toBe("rate_limited");
     expect(push.sent).toHaveLength(enviados);
 
     await verify(intruso.token, { ...reinstalada, code }).expect(422);
@@ -203,7 +206,9 @@ describe("PUT/DELETE /v1/me/push-devices", () => {
       return device.token;
     }));
     const antes = push.sent.length;
-    for (const token of victimas) await register(intruso.token, { token, installationId: uuidv7() }).expect(200);
+    const statuses: string[] = [];
+    for (const token of victimas) statuses.push((await register(intruso.token, { token, installationId: uuidv7() }).expect(200)).body.status);
     expect(push.sent.length - antes).toBe(5);
+    expect(statuses.at(-1)).toBe("rate_limited");
   });
 });

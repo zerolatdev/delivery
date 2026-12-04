@@ -21,7 +21,12 @@ export const registerPushDeviceRequestSchema = z.object({
 });
 export type RegisterPushDeviceRequest = z.infer<typeof registerPushDeviceRequestSchema>;
 
-export const registerPushDeviceResponseSchema = z.object({ status: z.enum(["registered", "verification_sent"]) });
+/** `rate_limited`: no se envió código (límite por token o por cuenta); reintentar tras `retryAfterSeconds`. */
+export const registerPushDeviceResponseSchema = z.discriminatedUnion("status", [
+  z.object({ status: z.literal("registered") }),
+  z.object({ status: z.literal("verification_sent") }),
+  z.object({ status: z.literal("rate_limited"), retryAfterSeconds: z.number().int().positive() }),
+]);
 export type RegisterPushDeviceResponse = z.infer<typeof registerPushDeviceResponseSchema>;
 
 /** `data.type` del aviso que lleva el código. La app no lo muestra: lo devuelve sola. */
