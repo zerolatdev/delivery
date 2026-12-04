@@ -2,6 +2,7 @@ import { v7 as uuidv7 } from "uuid";
 import { DbExecutor } from "../../platform/db/index.js";
 import type { EventSubscriber, PublishedEvent } from "../../platform/outbox/index.js";
 import type { PushOutcome, PushSender } from "./domain/ports/push-sender.js";
+import type { RecipientDirectory } from "./domain/ports/recipient-directory.js";
 import { notificationFor, ROUTED_EVENT_TYPES } from "./notification-routes.js";
 import type { PushDevicesService } from "./push-devices.service.js";
 import { notificationLog } from "./schema.js";
@@ -13,6 +14,8 @@ export class PushTemporarilyUnavailable extends Error {
     this.name = "PushTemporarilyUnavailable";
   }
 }
+
+type Failure = Extract<PushOutcome, { status: "failed" }>;
 
 /**
  * Convierte hechos del outbox en avisos push. Corre dentro de la transacción del relay junto con la
@@ -28,35 +31,47 @@ export class NotificationDispatcher implements EventSubscriber {
     private readonly executor: DbExecutor,
     private readonly devices: PushDevicesService,
     private readonly sender: PushSender,
+    private readonly directory: RecipientDirectory,
   ) {}
 
   async handle(event: PublishedEvent): Promise<void> {
     const notification = notificationFor(event.type, event.payload);
     if (!notification) return;
-    const { templateKey, accountId, title, body, data } = notification;
+    const { templateKey, audience, title, body, data } = notification;
+    const accountIds = audience.type === "account" ? [audience.accountId] : await this.directory.availableCouriers();
+    if (accountIds.length === 0) return;
 
-    const tokens = await this.devices.tokensOf(accountId);
-    const outcomes = tokens.length === 0 ? [] : await this.sender.send(tokens.map((to) => ({ to, title, body, data })));
-    await this.devices.forget(tokens.filter((_, i) => outcomes[i]?.status === "invalid_token"));
+    const targets = await Promise.all(accountIds.map(async (accountId) => ({ accountId, tokens: await this.devices.tokensOf(accountId) })));
+    const messages = targets.flatMap((t) => t.tokens.map((to) => ({ accountId: t.accountId, message: { to, title, body, data } })));
+    const outcomes = messages.length === 0 ? [] : await this.sender.send(messages.map((m) => m.message));
+    await this.devices.forget(messages.filter((_, i) => outcomes[i]?.status === "invalid_token").map((m) => m.message.to));
 
-    const accepted = outcomes.find((o) => o.status === "accepted");
-    const failures = outcomes.filter((o): o is Extract<PushOutcome, { status: "failed" }> => o.status === "failed");
-    // Reintentar solo si nadie lo recibió; si un dispositivo lo recibió, reintentar duplicaría el aviso.
-    if (!accepted && failures.some((f) => f.retryable)) throw new PushTemporarilyUnavailable(failures[0]!.reason);
+    const failures = outcomes.filter((o): o is Failure => o.status === "failed");
+    // Reintentar solo si nadie lo recibió; si alguien lo recibió, reintentar duplicaría el aviso.
+    if (!outcomes.some((o) => o.status === "accepted") && failures.some((f) => f.retryable)) {
+      throw new PushTemporarilyUnavailable(failures[0]!.reason);
+    }
 
     await this.executor
       .requireTx()
       .insert(notificationLog)
-      .values({
-        id: uuidv7(),
-        eventId: event.id,
-        accountId,
-        templateKey,
-        status: tokens.length === 0 ? "no_devices" : accepted ? "sent" : "failed",
-        devices: tokens.length,
-        ticketId: accepted?.status === "accepted" ? accepted.ticketId : null,
-        error: failures[0]?.reason ?? null,
-      })
+      .values(
+        targets.map(({ accountId, tokens }) => {
+          const mine = outcomes.filter((_, i) => messages[i]?.accountId === accountId);
+          const accepted = mine.find((o) => o.status === "accepted");
+          const failure = mine.find((o): o is Failure => o.status === "failed");
+          return {
+            id: uuidv7(),
+            eventId: event.id,
+            accountId,
+            templateKey,
+            status: tokens.length === 0 ? ("no_devices" as const) : accepted ? ("sent" as const) : ("failed" as const),
+            devices: tokens.length,
+            ticketId: accepted?.status === "accepted" ? accepted.ticketId : null,
+            error: failure?.reason ?? null,
+          };
+        }),
+      )
       .onConflictDoNothing();
   }
 }

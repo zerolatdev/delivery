@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestDb } from "../../../../../test/test-db.js";
 import type { Db } from "../../../../platform/db/index.js";
 import { DbExecutor, DrizzleUnitOfWork } from "../../../../platform/db/unit-of-work.js";
+import { DrizzleOutboxWriter } from "../../../../platform/outbox/outbox-writer.js";
 import { GeoPoint, Money, ok } from "../../../../shared-kernel/index.js";
 import { Delivery } from "../../domain/delivery.js";
 import { DrizzleDeliveryRepository } from "./drizzle-delivery.repository.js";
@@ -61,7 +62,7 @@ describe("DrizzleDeliveryRepository (PGlite + PostGIS)", () => {
   beforeAll(async () => {
     ({ db, close } = await createTestDb());
     const executor = new DbExecutor(db);
-    repo = new DrizzleDeliveryRepository(executor);
+    repo = new DrizzleDeliveryRepository(executor, new DrizzleOutboxWriter(executor));
     uow = new DrizzleUnitOfWork(db);
   });
   afterAll(() => close());

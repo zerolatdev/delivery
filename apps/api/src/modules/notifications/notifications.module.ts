@@ -1,8 +1,11 @@
 import { Module } from "@nestjs/common";
 import { ENV, type Env } from "../../platform/config/index.js";
 import { DbExecutor } from "../../platform/db/index.js";
+import { DISPATCH_API, type DispatchApi, DispatchModule } from "../dispatch/index.js";
 import { DeletePushDevicesOnAccountDeleted } from "./delete-push-devices.subscriber.js";
 import { PUSH_SENDER, type PushSender } from "./domain/ports/push-sender.js";
+import { RECIPIENT_DIRECTORY, type RecipientDirectory } from "./domain/ports/recipient-directory.js";
+import { DispatchApiRecipientDirectory } from "./infrastructure/dispatch-api.recipient-directory.js";
 import { ConsolePushSender } from "./infrastructure/console-push.sender.js";
 import { ExpoPushSender } from "./infrastructure/expo-push.sender.js";
 import { NotificationDispatcher } from "./notification-dispatcher.js";
@@ -15,6 +18,7 @@ export const NOTIFICATIONS_SUBSCRIBERS = Symbol("NOTIFICATIONS_SUBSCRIBERS");
 export const NOTIFICATIONS_DATA_SOURCES = Symbol("NOTIFICATIONS_DATA_SOURCES");
 
 @Module({
+  imports: [DispatchModule],
   controllers: [PushDevicesController],
   providers: [
     PushDevicesService,
@@ -24,12 +28,13 @@ export const NOTIFICATIONS_DATA_SOURCES = Symbol("NOTIFICATIONS_DATA_SOURCES");
       useFactory: (env: Env): PushSender =>
         env.PUSH_PROVIDER === "expo" ? new ExpoPushSender(env.EXPO_ACCESS_TOKEN) : new ConsolePushSender(),
     },
+    { provide: RECIPIENT_DIRECTORY, inject: [DISPATCH_API], useFactory: (dispatch: DispatchApi) => new DispatchApiRecipientDirectory(dispatch) },
     {
       provide: NOTIFICATIONS_SUBSCRIBERS,
-      inject: [DbExecutor, PushDevicesService, PUSH_SENDER],
-      useFactory: (executor: DbExecutor, devices: PushDevicesService, sender: PushSender) => [
+      inject: [DbExecutor, PushDevicesService, PUSH_SENDER, RECIPIENT_DIRECTORY],
+      useFactory: (executor: DbExecutor, devices: PushDevicesService, sender: PushSender, directory: RecipientDirectory) => [
         new DeletePushDevicesOnAccountDeleted(devices),
-        new NotificationDispatcher(executor, devices, sender),
+        new NotificationDispatcher(executor, devices, sender, directory),
       ],
     },
     { provide: NOTIFICATIONS_DATA_SOURCES, inject: [PushDevicesService], useFactory: (devices: PushDevicesService) => [devices] },

@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { v7 as uuidv7 } from "uuid";
 import { DbExecutor, UNIT_OF_WORK, type UnitOfWork } from "../../platform/db/index.js";
+import { OUTBOX_WRITER, type OutboxWriter } from "../../platform/outbox/index.js";
 import { CATALOG_API, type CatalogApi, CatalogModule } from "../catalog/index.js";
 import { ORDERS_API, type OrdersApi, OrdersModule } from "../orders/index.js";
 import { AcceptDelivery } from "./application/accept-delivery/accept-delivery.handler.js";
@@ -11,6 +12,7 @@ import { OpenDelivery } from "./application/open-delivery/open-delivery.handler.
 import { CancelDeliveryOnOrderCancelled, OpenDeliveryOnOrderAccepted } from "./application/order-events.subscribers.js";
 import { RunCourierAction } from "./application/run-courier-action/run-courier-action.handler.js";
 import { SetAvailability } from "./application/set-availability/set-availability.handler.js";
+import { DISPATCH_API, type DispatchApi } from "./dispatch.api.js";
 import { AVAILABILITY_REPOSITORY, type AvailabilityRepository } from "./domain/ports/availability.repository.js";
 import { DELIVERY_REPOSITORY, type DeliveryRepository } from "./domain/ports/delivery.repository.js";
 import { DELIVERY_SOURCE, type DeliverySource } from "./domain/ports/delivery-source.js";
@@ -29,7 +31,11 @@ export const DISPATCH_SUBSCRIBERS = Symbol("DISPATCH_SUBSCRIBERS");
   imports: [OrdersModule, CatalogModule],
   controllers: [CourierAvailabilityController, CourierDeliveriesController],
   providers: [
-    { provide: DELIVERY_REPOSITORY, inject: [DbExecutor], useFactory: (ex: DbExecutor) => new DrizzleDeliveryRepository(ex) },
+    {
+      provide: DELIVERY_REPOSITORY,
+      inject: [DbExecutor, OUTBOX_WRITER],
+      useFactory: (ex: DbExecutor, outbox: OutboxWriter) => new DrizzleDeliveryRepository(ex, outbox),
+    },
     { provide: AVAILABILITY_REPOSITORY, inject: [DbExecutor], useFactory: (ex: DbExecutor) => new DrizzleAvailabilityRepository(ex) },
     {
       provide: DELIVERY_SOURCE,
@@ -60,6 +66,11 @@ export const DISPATCH_SUBSCRIBERS = Symbol("DISPATCH_SUBSCRIBERS");
       useFactory: (availability: AvailabilityRepository, deliveries: DeliveryRepository) => new SetAvailability(availability, deliveries),
     },
     {
+      provide: DISPATCH_API,
+      inject: [AVAILABILITY_REPOSITORY],
+      useFactory: (availability: AvailabilityRepository): DispatchApi => ({ availableCourierIds: () => availability.availableCourierIds() }),
+    },
+    {
       provide: DISPATCH_SUBSCRIBERS,
       inject: [DELIVERY_REPOSITORY, DELIVERY_SOURCE],
       useFactory: (deliveries: DeliveryRepository, source: DeliverySource) => [
@@ -68,6 +79,6 @@ export const DISPATCH_SUBSCRIBERS = Symbol("DISPATCH_SUBSCRIBERS");
       ],
     },
   ],
-  exports: [DISPATCH_SUBSCRIBERS],
+  exports: [DISPATCH_SUBSCRIBERS, DISPATCH_API],
 })
 export class DispatchModule {}

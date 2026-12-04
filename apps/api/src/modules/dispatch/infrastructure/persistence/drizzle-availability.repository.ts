@@ -1,8 +1,9 @@
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, notExists, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import type { DbExecutor } from "../../../../platform/db/index.js";
 import type { AvailabilityRepository } from "../../domain/ports/availability.repository.js";
-import { availabilitySessions } from "./dispatch.schema.js";
+import { ACTIVE_STATUSES } from "../../domain/delivery-status.js";
+import { availabilitySessions, deliveries } from "./dispatch.schema.js";
 
 export class DrizzleAvailabilityRepository implements AvailabilityRepository {
   constructor(private readonly executor: DbExecutor) {}
@@ -33,5 +34,18 @@ export class DrizzleAvailabilityRepository implements AvailabilityRepository {
       .update(availabilitySessions)
       .set({ endedAt: now })
       .where(and(eq(availabilitySessions.courierId, courierId), isNull(availabilitySessions.endedAt)));
+  }
+
+  async availableCourierIds(): Promise<string[]> {
+    const db = this.executor.get();
+    const busy = db
+      .select({ one: sql`1` })
+      .from(deliveries)
+      .where(and(eq(deliveries.courierId, availabilitySessions.courierId), inArray(deliveries.status, [...ACTIVE_STATUSES])));
+    const rows = await db
+      .select({ courierId: availabilitySessions.courierId })
+      .from(availabilitySessions)
+      .where(and(isNull(availabilitySessions.endedAt), notExists(busy)));
+    return rows.map((r) => r.courierId);
   }
 }
