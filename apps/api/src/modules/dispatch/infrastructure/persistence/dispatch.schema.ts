@@ -1,0 +1,73 @@
+import { DELIVERY_STATUSES } from "@delivery/shared";
+import { sql } from "drizzle-orm";
+import { type AnyPgColumn, check, index, integer, pgSchema, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { geographyPoint } from "../../../../platform/db/index.js";
+
+export const dispatchSchema = pgSchema("dispatch");
+
+const oneOf = (column: AnyPgColumn, values: readonly string[]) =>
+  sql`${column} in (${sql.raw(values.map((v) => `'${v}'`).join(", "))})`;
+const at = (name: string) => timestamp(name, { withTimezone: true });
+const ACTOR_TYPES = ["courier", "system", "admin"] as const;
+
+// drizzle-kit pone el tipo calificado de geographyPoint entre comillas: al generar la migración hay que quitarlas a mano.
+export const deliveries = dispatchSchema.table(
+  "deliveries",
+  {
+    id: uuid("id").primaryKey(),
+    orderId: uuid("order_id").notNull(), // ids de otros módulos: sin FK entre schemas
+    customerId: uuid("customer_id").notNull(),
+    merchantName: text("merchant_name").notNull(),
+    pickupPoint: geographyPoint("pickup_point").notNull(),
+    dropoffPoint: geographyPoint("dropoff_point").notNull(),
+    dropoffReference: text("dropoff_reference").notNull(),
+    dropoffStreet: text("dropoff_street"),
+    dropoffNeighborhood: text("dropoff_neighborhood"),
+    cashToCollectCents: integer("cash_to_collect_cents").notNull(),
+    /** Solo la escribe DrizzleDeliveryRepository, junto con `delivery_events` (regla 12). */
+    status: text("status", { enum: DELIVERY_STATUSES }).notNull(),
+    courierId: uuid("courier_id"),
+    version: integer("version").notNull(),
+    openedAt: at("opened_at").notNull(),
+    assignedAt: at("assigned_at"),
+    pickedUpAt: at("picked_up_at"),
+    updatedAt: at("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("deliveries_order_id_uq").on(t.orderId),
+    index("deliveries_open_idx").on(t.openedAt).where(sql`${t.status} = 'OPEN'`),
+    // Capacidad 1: un repartidor no puede tener dos entregas en curso, ni siquiera por una carrera.
+    uniqueIndex("deliveries_courier_active_uq").on(t.courierId).where(sql`${t.status} in ('ASSIGNED', 'PICKED_UP')`),
+    check("deliveries_status_ck", oneOf(t.status, DELIVERY_STATUSES)),
+    check("deliveries_cash_ck", sql`${t.cashToCollectCents} >= 0`),
+    // Abierta = sin repartidor; asignada en adelante = con repartidor (cancelada: cualquiera de los dos).
+    check("deliveries_open_no_courier_ck", sql`${t.status} <> 'OPEN' or ${t.courierId} is null`),
+    check(
+      "deliveries_taken_has_courier_ck",
+      sql`${t.status} not in ('ASSIGNED', 'PICKED_UP', 'DELIVERED', 'FAILED') or ${t.courierId} is not null`,
+    ),
+  ],
+);
+
+/** Línea de tiempo de la entrega. Solo inserción (trigger en la migración, regla 13). */
+export const deliveryEvents = dispatchSchema.table(
+  "delivery_events",
+  {
+    id: uuid("id").primaryKey(),
+    deliveryId: uuid("delivery_id").notNull().references(() => deliveries.id),
+    version: integer("version").notNull(),
+    fromStatus: text("from_status", { enum: DELIVERY_STATUSES }),
+    toStatus: text("to_status", { enum: DELIVERY_STATUSES }).notNull(),
+    actorType: text("actor_type", { enum: ACTOR_TYPES }).notNull(),
+    actorId: uuid("actor_id"),
+    reasonCode: text("reason_code"),
+    note: text("note"),
+    idempotencyKey: text("idempotency_key"),
+    occurredAt: at("occurred_at").notNull(),
+  },
+  (t) => [
+    uniqueIndex("delivery_events_version_uq").on(t.deliveryId, t.version),
+    uniqueIndex("delivery_events_idempotency_uq").on(t.deliveryId, t.idempotencyKey).where(sql`${t.idempotencyKey} is not null`),
+    check("delivery_events_actor_ck", oneOf(t.actorType, ACTOR_TYPES)),
+  ],
+);
