@@ -1,4 +1,6 @@
 import { Module } from "@nestjs/common";
+import { ENV, type Env } from "../../platform/config/index.js";
+import { LOGGER } from "../../platform/logger/index.js";
 import { v7 as uuidv7 } from "uuid";
 import { DbExecutor, UNIT_OF_WORK, type UnitOfWork } from "../../platform/db/index.js";
 import { OUTBOX_WRITER, type OutboxWriter } from "../../platform/outbox/index.js";
@@ -11,6 +13,7 @@ import { ListAvailableDeliveries } from "./application/list-available-deliveries
 import { OpenDelivery } from "./application/open-delivery/open-delivery.handler.js";
 import { CancelDeliveryOnOrderCancelled, OpenDeliveryOnOrderAccepted } from "./application/order-events.subscribers.js";
 import { GetDeliveryTracking } from "./application/get-delivery-tracking/get-delivery-tracking.handler.js";
+import { PurgeOldPositions } from "./application/purge-old-positions/purge-old-positions.handler.js";
 import { RecordPositions } from "./application/record-positions/record-positions.handler.js";
 import { RunCourierAction } from "./application/run-courier-action/run-courier-action.handler.js";
 import { SetAvailability } from "./application/set-availability/set-availability.handler.js";
@@ -25,6 +28,7 @@ import { FacadesDeliverySource } from "./infrastructure/orders/facades.delivery-
 import { OrdersApiOrderProgress } from "./infrastructure/orders/orders-api.order-progress.js";
 import { POSITION_STORE, type PositionStore } from "./domain/ports/position-store.js";
 import { OrderTrackingController } from "./infrastructure/http/order-tracking.controller.js";
+import { type JobLogger, PositionRetentionJob } from "./infrastructure/jobs/position-retention.job.js";
 import { CourierPositionsController } from "./infrastructure/http/courier-positions.controller.js";
 import { DrizzlePositionStore } from "./infrastructure/persistence/drizzle-position.store.js";
 import { DrizzleAvailabilityRepository } from "./infrastructure/persistence/drizzle-availability.repository.js";
@@ -66,6 +70,12 @@ export const DISPATCH_SUBSCRIBERS = Symbol("DISPATCH_SUBSCRIBERS");
       provide: GetDeliveryTracking,
       inject: [DELIVERY_REPOSITORY, POSITION_STORE],
       useFactory: (deliveries: DeliveryRepository, positions: PositionStore) => new GetDeliveryTracking(deliveries, positions),
+    },
+    { provide: PurgeOldPositions, inject: [POSITION_STORE], useFactory: (positions: PositionStore) => new PurgeOldPositions(positions) },
+    {
+      provide: PositionRetentionJob,
+      inject: [PurgeOldPositions, LOGGER, ENV],
+      useFactory: (purge: PurgeOldPositions, logger: JobLogger, env: Env) => new PositionRetentionJob(purge, logger, env.NODE_ENV !== "test"),
     },
     {
       provide: RecordPositions,
