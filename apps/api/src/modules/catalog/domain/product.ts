@@ -1,4 +1,4 @@
-import { type Brand, domainError, err, type Money, ok, type Result } from "../../../shared-kernel/index.js";
+import { type Brand, type DomainError, domainError, err, type Money, ok, type Result } from "../../../shared-kernel/index.js";
 import type { CategoryId } from "./menu-category.js";
 import type { StoreId } from "./store.js";
 import type { CatalogVerticalRules, InvalidProduct, ProductAttributes } from "./vertical/catalog-vertical-rules.js";
@@ -6,6 +6,9 @@ import type { CatalogVerticalRules, InvalidProduct, ProductAttributes } from "./
 export type ProductId = Brand<string, "ProductId">;
 export type OptionGroupId = Brand<string, "OptionGroupId">;
 export type OptionId = Brand<string, "OptionId">;
+
+export type ProductNotFound = DomainError<"PRODUCT_NOT_FOUND">;
+export const productNotFound = (): ProductNotFound => domainError("not_found", "PRODUCT_NOT_FOUND", "Producto no encontrado");
 
 export interface Option {
   readonly id: OptionId;

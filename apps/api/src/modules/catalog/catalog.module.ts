@@ -1,18 +1,26 @@
 import { Module } from "@nestjs/common";
 import { v7 as uuidv7 } from "uuid";
-import { DbExecutor } from "../../platform/db/index.js";
+import { DbExecutor, UNIT_OF_WORK, type UnitOfWork } from "../../platform/db/index.js";
+import { GetOwnMenu } from "./application/get-own-menu/get-own-menu.handler.js";
 import { GetOwnStore } from "./application/get-own-store/get-own-store.handler.js";
 import { PauseStore } from "./application/pause-store/pause-store.handler.js";
 import { PublishStore } from "./application/publish-store/publish-store.handler.js";
 import { SetStoreSchedule } from "./application/set-store-schedule/set-store-schedule.handler.js";
+import { UpsertCategory } from "./application/upsert-category/upsert-category.handler.js";
+import { UpsertProduct } from "./application/upsert-product/upsert-product.handler.js";
 import { UpsertStore } from "./application/upsert-store/upsert-store.handler.js";
+import { MENU_REPOSITORY, type MenuRepository } from "./domain/ports/menu.repository.js";
 import { STORE_REPOSITORY, type StoreRepository } from "./domain/ports/store.repository.js";
 import type { StoreId } from "./domain/store.js";
+import { RestaurantRules } from "./domain/vertical/restaurant.rules.js";
+import { VerticalRulesRegistry } from "./domain/vertical/vertical-rules.registry.js";
+import { MerchantMenuController } from "./infrastructure/http/merchant-menu.controller.js";
 import { MerchantStoreController } from "./infrastructure/http/merchant-store.controller.js";
+import { DrizzleMenuRepository } from "./infrastructure/persistence/drizzle-menu.repository.js";
 import { DrizzleStoreRepository } from "./infrastructure/persistence/drizzle-store.repository.js";
 
 @Module({
-  controllers: [MerchantStoreController],
+  controllers: [MerchantStoreController, MerchantMenuController],
   providers: [
     { provide: STORE_REPOSITORY, inject: [DbExecutor], useFactory: (executor: DbExecutor) => new DrizzleStoreRepository(executor) },
     { provide: GetOwnStore, inject: [STORE_REPOSITORY], useFactory: (stores: StoreRepository) => new GetOwnStore(stores) },
@@ -35,6 +43,25 @@ import { DrizzleStoreRepository } from "./infrastructure/persistence/drizzle-sto
       provide: PauseStore,
       inject: [GetOwnStore, STORE_REPOSITORY],
       useFactory: (own: GetOwnStore, stores: StoreRepository) => new PauseStore(own, stores, () => new Date()),
+    },
+    { provide: MENU_REPOSITORY, inject: [DbExecutor], useFactory: (executor: DbExecutor) => new DrizzleMenuRepository(executor) },
+    // Un rubro nuevo = una clase nueva en esta lista (regla 8).
+    { provide: VerticalRulesRegistry, useFactory: () => new VerticalRulesRegistry([new RestaurantRules()]) },
+    {
+      provide: GetOwnMenu,
+      inject: [GetOwnStore, MENU_REPOSITORY],
+      useFactory: (own: GetOwnStore, menu: MenuRepository) => new GetOwnMenu(own, menu),
+    },
+    {
+      provide: UpsertCategory,
+      inject: [UNIT_OF_WORK, GetOwnStore, MENU_REPOSITORY],
+      useFactory: (uow: UnitOfWork, own: GetOwnStore, menu: MenuRepository) => new UpsertCategory(uow, own, menu),
+    },
+    {
+      provide: UpsertProduct,
+      inject: [UNIT_OF_WORK, GetOwnStore, MENU_REPOSITORY, VerticalRulesRegistry],
+      useFactory: (uow: UnitOfWork, own: GetOwnStore, menu: MenuRepository, rules: VerticalRulesRegistry) =>
+        new UpsertProduct(uow, own, menu, rules),
     },
   ],
 })

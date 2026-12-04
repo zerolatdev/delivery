@@ -3,6 +3,8 @@ import type { StoreId } from "./store.js";
 
 export type CategoryId = Brand<string, "CategoryId">;
 export type InvalidCategory = DomainError<"INVALID_CATEGORY">;
+export type CategoryNotFound = DomainError<"CATEGORY_NOT_FOUND">;
+export const categoryNotFound = (): CategoryNotFound => domainError("not_found", "CATEGORY_NOT_FOUND", "Categoría no encontrada");
 
 /** Sección del menú («Platos fuertes», «Bebidas»). Sin reglas propias: se oculta en vez de borrarse. */
 export interface MenuCategory {
