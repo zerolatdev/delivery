@@ -67,7 +67,7 @@ export function AddressList() {
 
 const styles = StyleSheet.create({
   center: { flex: 1, justifyContent: "center", gap: spacing.md },
-  card: { borderWidth: 1, borderColor: colors.textMuted, borderRadius: 12, padding: spacing.md, gap: spacing.xs },
+  card: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: spacing.md, gap: spacing.xs },
   actions: { gap: spacing.sm, marginTop: spacing.sm },
   error: { color: colors.danger },
 });

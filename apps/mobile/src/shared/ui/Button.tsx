@@ -1,6 +1,6 @@
 import { ActivityIndicator, Pressable, StyleSheet } from "react-native";
 import { Text } from "./Text";
-import { colors, spacing } from "./tokens";
+import { colors, radius, spacing } from "./tokens";
 
 export interface ButtonProps {
   label: string;
@@ -21,7 +21,7 @@ export function Button({ label, onPress, variant = "primary", loading = false, d
       accessibilityState={{ disabled: inactive, busy: loading }}
       disabled={inactive}
       onPress={onPress}
-      style={({ pressed }) => [styles.base, styles[variant], (pressed || inactive) && styles.dimmed]}
+      style={({ pressed }) => [styles.base, styles[variant], pressed && (variant === "primary" ? styles.pressed : styles.pressedSecondary), inactive && styles.dimmed]}
     >
       {loading ? (
         <ActivityIndicator color={variant === "primary" ? colors.onStatus : colors.text} />
@@ -35,8 +35,10 @@ export function Button({ label, onPress, variant = "primary", loading = false, d
 }
 
 const styles = StyleSheet.create({
-  base: { minHeight: 48, borderRadius: 8, paddingHorizontal: spacing.md, alignItems: "center", justifyContent: "center" },
+  base: { minHeight: 48, borderRadius: radius.sm, paddingHorizontal: spacing.md, alignItems: "center", justifyContent: "center" },
   primary: { backgroundColor: colors.primary },
   secondary: { backgroundColor: colors.background, borderWidth: 1, borderColor: colors.textMuted },
+  pressed: { backgroundColor: colors.primaryPressed },
+  pressedSecondary: { backgroundColor: colors.surface },
   dimmed: { opacity: 0.6 },
 });
