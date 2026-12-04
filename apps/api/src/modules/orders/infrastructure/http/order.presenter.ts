@@ -1,7 +1,10 @@
-import type { MoneyDto, OrderPricingDto, PricedLineDto } from "@delivery/shared";
+import type { MoneyDto, OrderDto, OrderPricingDto, PricedLineDto } from "@delivery/shared";
 import type { Money } from "../../../../shared-kernel/index.js";
+import type { OrderTimelineEntry } from "../../domain/order-events.js";
 import type { OrderLine } from "../../domain/order-line.js";
 import type { OrderPricing } from "../../domain/order-pricing.js";
+import type { OrderActorType } from "../../domain/order-status.js";
+import type { Order } from "../../domain/order.js";
 
 export const toMoneyDto = (money: Money): MoneyDto => ({ cents: money.cents, currency: money.currency });
 
@@ -22,3 +25,42 @@ export const toPricingDto = (p: OrderPricing): OrderPricingDto => ({
   discount: toMoneyDto(p.discount),
   total: toMoneyDto(p.total),
 });
+
+const iso = (d: Date | null) => d && d.toISOString();
+
+/** Pedido completo para el actor que consulta (las acciones permitidas dependen de quién mira). */
+export function toOrderDto(order: Order, timeline: readonly OrderTimelineEntry[], viewer: OrderActorType): OrderDto {
+  const s = order.state;
+  return {
+    id: s.id,
+    storeId: s.storeId,
+    storeName: s.storeName,
+    status: s.status,
+    lines: s.lines.map(toPricedLineDto),
+    pricing: toPricingDto(s.pricing),
+    paymentMethod: s.paymentMethod,
+    cashChangeFor: s.cashChangeFor && toMoneyDto(s.cashChangeFor),
+    deliveryAddress: {
+      label: s.deliveryAddress.label,
+      location: { lat: s.deliveryAddress.location.lat, lng: s.deliveryAddress.location.lng },
+      reference: s.deliveryAddress.reference,
+      street: s.deliveryAddress.street,
+      neighborhood: s.deliveryAddress.neighborhood,
+    },
+    customerNote: s.customerNote,
+    merchantResponseDueAt: iso(s.merchantResponseDueAt),
+    estimatedReadyAt: iso(s.estimatedReadyAt),
+    createdAt: s.createdAt.toISOString(),
+    timeline: timeline.map((e) => ({
+      seq: e.seq,
+      type: e.type,
+      fromStatus: e.fromStatus,
+      toStatus: e.toStatus,
+      actorType: e.actor.type,
+      reasonCode: e.reasonCode,
+      note: e.note,
+      occurredAt: e.occurredAt.toISOString(),
+    })),
+    allowedActions: order.allowedActionsFor(viewer),
+  };
+}

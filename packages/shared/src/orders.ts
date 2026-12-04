@@ -150,7 +150,7 @@ export type CheckoutQuoteResponse = z.infer<typeof checkoutQuoteResponseSchema>;
 
 /**
  * POST /v1/orders (con cabecera Idempotency-Key). `expectedTotal` es el total que el cliente vio;
- * si al confirmar el precio cambió, el API responde 409 PRICE_CHANGED con la cotización nueva.
+ * si al confirmar el precio cambió, el API responde 409 PRICE_CHANGED y la app vuelve a cotizar.
  */
 export const placeOrderRequestSchema = checkoutQuoteRequestSchema
   .extend({

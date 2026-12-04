@@ -15,6 +15,8 @@ const envSchema = z.object({
   OUTBOX_MAX_ATTEMPTS: z.coerce.number().int().positive().default(10),
   // Días que se conservan los eventos publicados (la purga corre cada hora junto al relay).
   OUTBOX_RETENTION_DAYS: z.coerce.number().int().positive().default(30),
+  // Minutos que tiene el comercio para aceptar un pedido antes de que se cancele solo (decisión P6).
+  ORDER_MERCHANT_RESPONSE_MINUTES: z.coerce.number().int().min(1).max(60).default(5),
 });
 
 export type Env = z.infer<typeof envSchema>;

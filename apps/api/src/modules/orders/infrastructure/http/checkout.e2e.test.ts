@@ -1,8 +1,9 @@
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
-import { addressResponseSchema, checkoutQuoteResponseSchema, merchantStoreResponseSchema } from "@delivery/shared";
+import { addressResponseSchema, checkoutQuoteResponseSchema, merchantStoreResponseSchema, orderResponseSchema } from "@delivery/shared";
 import request from "supertest";
 import { v7 as uuidv7 } from "uuid";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { FakeAccessTokenVerifier } from "../../../../../test/fakes/fake-access-token-verifier.js";
 import { createTestDb } from "../../../../../test/test-db.js";
@@ -10,6 +11,7 @@ import { AppModule } from "../../../../app.module.js";
 import { loadEnv } from "../../../../platform/config/env.js";
 import { ENV } from "../../../../platform/config/index.js";
 import { DB, type Db } from "../../../../platform/db/index.js";
+import { outboxEvents } from "../../../../platform/outbox/outbox.schema.js";
 import { ACCESS_TOKEN_VERIFIER } from "../../../identity/domain/ports/access-token-verifier.js";
 import { accountRoles, accounts } from "../../../identity/infrastructure/persistence/identity.schema.js";
 
@@ -25,7 +27,7 @@ const always = [0, 1, 2, 3, 4, 5, 6].flatMap((weekday) => [
   { weekday, opensAt: "12:00", closesAt: "00:00" },
 ]);
 
-describe("POST /v1/checkout/quote", () => {
+describe("checkout y pedidos del cliente", () => {
   let app: INestApplication;
   let db: Db;
   let closeDb: () => Promise<void>;
@@ -119,5 +121,68 @@ describe("POST /v1/checkout/quote", () => {
   it("400 con un carrito vacío y 403 para un comercio", async () => {
     expect((await quote([])).status).toBe(400);
     expect((await quote([], await account("merchant"))).status).toBe(403);
+  });
+
+  describe("POST /v1/orders", () => {
+    const line = () => ({ productId: ids.pollo, quantity: 1, optionIds: [ids.half] });
+    async function placeBody() {
+      const quoted = checkoutQuoteResponseSchema.parse((await quote([line()])).body);
+      return { storeId: ids.store, addressId: ids.address, lines: [line()], paymentMethod: "cash", expectedTotal: quoted.pricing!.total };
+    }
+    const place = (body: object, key = uuidv7(), auth = customer) =>
+      http().post("/v1/orders").set(auth).set("Idempotency-Key", key).send(body);
+
+    it("crea el pedido (201) y el reintento con la misma clave devuelve el mismo (200)", async () => {
+      const body = await placeBody();
+      const key = uuidv7();
+      const first = await place(body, key);
+      expect(first.status).toBe(201);
+      const { order } = orderResponseSchema.parse(first.body);
+      expect(order).toMatchObject({ status: "PLACED", storeName: "Asadero", allowedActions: ["cancel"] });
+      expect(order.timeline.map((e) => e.type)).toEqual(["place"]);
+
+      const retry = await place(body, key);
+      expect([retry.status, retry.body.order.id]).toEqual([200, order.id]);
+      const outbox = await db.select({ type: outboxEvents.type }).from(outboxEvents).where(eq(outboxEvents.aggregateId, order.id));
+      expect(outbox.map((e) => e.type)).toEqual(["orders.placed"]);
+    });
+
+    it("dos envíos simultáneos con la misma clave crean un solo pedido", async () => {
+      const body = await placeBody();
+      const key = uuidv7();
+      const [a, b] = await Promise.all([place(body, key), place(body, key)]);
+      expect([a.status, b.status].sort()).toEqual([200, 201]);
+      expect(a.body.order.id).toBe(b.body.order.id);
+    });
+
+    it("la misma clave con otro pedido es un error", async () => {
+      const body = await placeBody();
+      const key = uuidv7();
+      await place(body, key);
+      const res = await place({ ...body, customerNote: "Otro" }, key);
+      expect([res.status, res.body.code]).toEqual([422, "IDEMPOTENCY_KEY_REUSED"]);
+    });
+
+    it("PRICE_CHANGED si el total no es el que vio el cliente", async () => {
+      const body = await placeBody();
+      const res = await place({ ...body, expectedTotal: { cents: body.expectedTotal.cents - 1, currency: "USD" } });
+      expect([res.status, res.body.code]).toEqual([409, "PRICE_CHANGED"]);
+    });
+
+    it("CHECKOUT_INVALID con un carrito con problemas y 400 sin Idempotency-Key", async () => {
+      const body = { ...(await placeBody()), lines: [{ productId: ids.pollo, quantity: 1, optionIds: [] }] };
+      const res = await place(body);
+      expect([res.status, res.body.code]).toEqual([422, "CHECKOUT_INVALID"]);
+      const valid = await placeBody();
+      expect((await http().post("/v1/orders").set(customer).send(valid)).status).toBe(400);
+    });
+
+    it("GET /v1/orders/:id: el dueño lo ve; otro cliente recibe 404", async () => {
+      const { order } = orderResponseSchema.parse((await place(await placeBody())).body);
+      const mine = await http().get(`/v1/orders/${order.id}`).set(customer);
+      expect([mine.status, mine.body.order.id]).toEqual([200, order.id]);
+      expect((await http().get(`/v1/orders/${order.id}`).set(await account("customer"))).status).toBe(404);
+      expect((await http().get("/v1/orders/no-es-uuid").set(customer)).status).toBe(404);
+    });
   });
 });
