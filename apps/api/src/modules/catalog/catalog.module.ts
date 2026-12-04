@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { v7 as uuidv7 } from "uuid";
 import { DbExecutor, UNIT_OF_WORK, type UnitOfWork } from "../../platform/db/index.js";
+import type { AccountId } from "../../shared-kernel/index.js";
 import { COVERAGE_API, type CoverageApi, CoverageModule } from "../coverage/index.js";
 import { ArchiveProduct } from "./application/archive-product/archive-product.handler.js";
 import { GetOwnMenu } from "./application/get-own-menu/get-own-menu.handler.js";
@@ -102,9 +103,13 @@ import { DrizzleStoreRepository } from "./infrastructure/persistence/drizzle-sto
     },
     {
       provide: CATALOG_API,
-      inject: [PriceSelection],
-      useFactory: (price: PriceSelection): CatalogApi => ({
+      inject: [PriceSelection, GetOwnStore],
+      useFactory: (price: PriceSelection, own: GetOwnStore): CatalogApi => ({
         priceSelection: (storeId, lines, now) => price.execute(storeId, lines, now),
+        storeIdOfOwner: async (accountId) => {
+          const store = await own.execute(accountId as AccountId);
+          return store.ok ? store.value.id : null;
+        },
       }),
     },
   ],

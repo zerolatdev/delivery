@@ -43,6 +43,7 @@ describe("checkout y pedidos del cliente", () => {
 
   const ids = { store: "", address: "", pollo: uuidv7(), size: uuidv7(), half: uuidv7(), whole: uuidv7() };
   let customer: Record<string, string>;
+  let merchant: Record<string, string>;
 
   beforeAll(async () => {
     ({ db, close: closeDb } = await createTestDb());
@@ -58,7 +59,7 @@ describe("checkout y pedidos del cliente", () => {
     app.setGlobalPrefix("v1");
     await app.init();
 
-    const merchant = await account("merchant");
+    merchant = await account("merchant");
     const profile = { name: "Asadero", description: null, location: zumba, prepTimeMinutes: 20, minimumOrderCents: null };
     ids.store = merchantStoreResponseSchema.parse((await http().put("/v1/merchant/store").set(merchant).send(profile)).body).store.id;
     await http().put("/v1/merchant/store/schedule").set(merchant).send({ slots: always });
@@ -183,6 +184,69 @@ describe("checkout y pedidos del cliente", () => {
       expect([mine.status, mine.body.order.id]).toEqual([200, order.id]);
       expect((await http().get(`/v1/orders/${order.id}`).set(await account("customer"))).status).toBe(404);
       expect((await http().get("/v1/orders/no-es-uuid").set(customer)).status).toBe(404);
+    });
+  });
+
+  describe("acciones del comercio", () => {
+    async function placed(): Promise<string> {
+      const line = { productId: ids.pollo, quantity: 1, optionIds: [ids.half] };
+      const quoted = checkoutQuoteResponseSchema.parse((await quote([line])).body);
+      const body = { storeId: ids.store, addressId: ids.address, lines: [line], paymentMethod: "cash", expectedTotal: quoted.pricing!.total };
+      return orderResponseSchema.parse((await http().post("/v1/orders").set(customer).set("Idempotency-Key", uuidv7()).send(body)).body).order.id;
+    }
+    const act = (id: string, action: string, body: object = {}, auth = merchant, key?: string) => {
+      const req = http().post(`/v1/merchant/orders/${id}/${action}`).set(auth);
+      return (key ? req.set("Idempotency-Key", key) : req).send(body);
+    };
+
+    it("acepta y marca listo; la línea de tiempo y las acciones cambian", async () => {
+      const id = await placed();
+      const detail = orderResponseSchema.parse((await http().get(`/v1/merchant/orders/${id}`).set(merchant)).body).order;
+      expect(detail.allowedActions).toEqual(["accept", "reject"]);
+
+      const accepted = await act(id, "accept", { prepMinutes: 20 });
+      expect(accepted.status).toBe(200);
+      expect(orderResponseSchema.parse(accepted.body).order).toMatchObject({ status: "ACCEPTED", allowedActions: ["mark_ready", "merchant_cancel"] });
+
+      const ready = orderResponseSchema.parse((await act(id, "ready")).body).order;
+      expect([ready.status, ready.timeline.map((e) => e.type)]).toEqual([
+        "READY_FOR_PICKUP",
+        ["place", "merchant.accept", "merchant.mark_ready"],
+      ]);
+      const customerView = orderResponseSchema.parse((await http().get(`/v1/orders/${id}`).set(customer)).body).order;
+      expect([customerView.status, customerView.allowedActions]).toEqual(["READY_FOR_PICKUP", []]);
+    });
+
+    it("el reintento con la misma clave responde igual; sin clave choca con la tabla (409)", async () => {
+      const id = await placed();
+      const key = uuidv7();
+      expect((await act(id, "accept", { prepMinutes: 20 }, merchant, key)).status).toBe(200);
+      const retry = await act(id, "accept", { prepMinutes: 20 }, merchant, key);
+      expect([retry.status, retry.body.order.timeline.length]).toEqual([200, 2]);
+      const again = await act(id, "accept", { prepMinutes: 20 });
+      expect([again.status, again.body.code]).toEqual([409, "ORDER_TRANSITION_NOT_ALLOWED"]);
+    });
+
+    it("rechazar cierra el pedido; después cualquier acción es ORDER_CLOSED", async () => {
+      const id = await placed();
+      const rejected = await act(id, "reject", { reasonCode: "TOO_BUSY" });
+      expect(rejected.body.order).toMatchObject({ status: "REJECTED", allowedActions: [] });
+      expect((await act(id, "accept", { prepMinutes: 20 })).body.code).toBe("ORDER_CLOSED");
+    });
+
+    it("cancelar después de aceptar exige un motivo del comercio", async () => {
+      const id = await placed();
+      await act(id, "accept", { prepMinutes: 20 });
+      expect((await act(id, "cancel", { reasonCode: "CHANGED_MIND" })).status).toBe(400);
+      expect((await act(id, "cancel", { reasonCode: "OUT_OF_STOCK" })).body.order.status).toBe("CANCELLED");
+    });
+
+    it("otro comercio no ve ni toca el pedido (404) y un cliente recibe 403", async () => {
+      const id = await placed();
+      const other = await account("merchant");
+      expect((await http().get(`/v1/merchant/orders/${id}`).set(other)).status).toBe(404);
+      expect((await act(id, "accept", { prepMinutes: 20 }, other)).status).toBe(404);
+      expect((await act(id, "accept", { prepMinutes: 20 }, customer)).status).toBe(403);
     });
   });
 });

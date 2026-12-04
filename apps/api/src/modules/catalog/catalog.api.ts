@@ -26,6 +26,8 @@ export interface SelectionQuote {
 export interface CatalogApi {
   /** Cotiza el carrito con el menú vigente; `null` si el comercio no existe o no está publicado. */
   priceSelection(storeId: string, lines: readonly SelectionLine[], now: Date): Promise<SelectionQuote | null>;
+  /** Comercio de la cuenta merchant (uno por cuenta en el MVP); `null` si no tiene. */
+  storeIdOfOwner(accountId: string): Promise<string | null>;
 }
 
 export const CATALOG_API = Symbol("CATALOG_API");

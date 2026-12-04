@@ -9,16 +9,16 @@ export interface OrderDetail {
   readonly timeline: readonly OrderTimelineEntry[];
 }
 
-/** El cliente solo ve sus pedidos; uno ajeno responde igual que uno inexistente. */
-export class GetCustomerOrder {
+/** Pedido con su línea de tiempo si quien consulta puede verlo; uno ajeno responde igual que uno inexistente. */
+export class GetOrder {
   constructor(private readonly orders: OrderRepository) {}
 
-  async execute(customerId: string, orderId: string): Promise<Result<OrderDetail, DomainError<"NOT_FOUND">>> {
+  async execute(orderId: string, canView: (order: Order) => boolean): Promise<Result<OrderDetail, DomainError<"NOT_FOUND">>> {
     const notFound = err(domainError("not_found", "NOT_FOUND", "Pedido no encontrado"));
     if (!z.uuid().safeParse(orderId).success) return notFound;
     const id = orderId.toLowerCase() as OrderId;
     const order = await this.orders.findById(id);
-    if (!order || order.state.customerId !== customerId) return notFound;
+    if (!order || !canView(order)) return notFound;
     return ok({ order, timeline: await this.orders.timeline(id) });
   }
 }
