@@ -30,6 +30,12 @@ export const errorCodeSchema = z.enum([
   "INVALID_ADDRESS",
   "ADDRESS_LIMIT_REACHED",
   "IDEMPOTENCY_KEY_REUSED",
+  // Pedidos
+  "ORDER_NOT_FOUND",
+  "ORDER_TRANSITION_NOT_ALLOWED",
+  "ORDER_CLOSED",
+  "CHECKOUT_INVALID",
+  "PRICE_CHANGED",
 ]);
 
 export type ErrorCode = z.infer<typeof errorCodeSchema>;

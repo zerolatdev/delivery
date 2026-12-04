@@ -10,5 +10,6 @@ export * from "./idempotency";
 export * from "./legal";
 export * from "./me";
 export * from "./money";
+export * from "./orders";
 export * from "./problem";
 export * from "./privacy";
