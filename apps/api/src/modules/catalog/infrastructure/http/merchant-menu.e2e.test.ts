@@ -64,7 +64,7 @@ describe("/v1/merchant (menú)", () => {
     expect((await call("put", `/categories/${categoryId}`, token, { name: "Platos fuertes", sortOrder: 0, visible: true })).status).toBe(204);
     return { token, categoryId };
   }
-  const call = (method: "get" | "put", path: string, token: string, body?: object) => {
+  const call = (method: "get" | "put" | "patch" | "delete", path: string, token: string, body?: object) => {
     const req = request(app.getHttpServer())[method](`/v1/merchant${path}`).set("Authorization", `Bearer ${token}`);
     return body ? req.send(body) : req;
   };
@@ -103,6 +103,29 @@ describe("/v1/merchant (menú)", () => {
     expect(categories[0]?.products[0]?.optionGroups[0]?.options[1]).toMatchObject({ name: "Grande", priceDelta: { cents: 150 } });
   });
 
+  it("cada cambio sube la versión del menú; marcar agotado se conserva al editar", async () => {
+    const { token, categoryId } = await merchantWithStore();
+    const id = uuidv7();
+    await call("put", `/products/${id}`, token, product(categoryId));
+    const before = (await menu(token)).menuVersion;
+    expect((await call("patch", `/products/${id}/availability`, token, { available: false })).status).toBe(204);
+    await call("put", `/products/${id}`, token, { ...product(categoryId), priceCents: 500 });
+    const after = await menu(token);
+    expect(after.menuVersion).toBe(before + 2);
+    expect(after.categories[0]?.products[0]).toMatchObject({ available: false, price: { cents: 500 } });
+  });
+
+  it("archivar lo saca del menú, es idempotente y no se puede revivir con PUT", async () => {
+    const { token, categoryId } = await merchantWithStore();
+    const id = uuidv7();
+    await call("put", `/products/${id}`, token, product(categoryId));
+    expect((await call("delete", `/products/${id}`, token)).status).toBe(204);
+    expect((await call("delete", `/products/${id}`, token)).status).toBe(204);
+    expect((await menu(token)).categories[0]?.products).toEqual([]);
+    const revive = await call("put", `/products/${id}`, token, product(categoryId));
+    expect([revive.status, revive.body.code]).toEqual([404, "PRODUCT_NOT_FOUND"]);
+  });
+
   it("rechaza atributos que el rubro no admite y categorías de otro comercio", async () => {
     const mine = await merchantWithStore();
     const other = await merchantWithStore();
@@ -117,8 +140,8 @@ describe("/v1/merchant (menú)", () => {
     const other = await merchantWithStore();
     const id = uuidv7();
     await call("put", `/products/${id}`, other.token, product(other.categoryId));
-    const res = await call("put", `/products/${id}`, mine.token, product(mine.categoryId));
-    expect([res.status, res.body.code]).toEqual([404, "PRODUCT_NOT_FOUND"]);
+    const res = await call("patch", `/products/${id}/availability`, mine.token, { available: false });
+    expect(res.status).toBe(404);
     const cat = await call("put", `/categories/${other.categoryId}`, mine.token, { name: "Robada", sortOrder: 0, visible: true });
     expect(cat.status).toBe(404);
     expect((await menu(other.token)).categories[0]).toMatchObject({ name: "Platos fuertes", products: [{ available: true }] });
