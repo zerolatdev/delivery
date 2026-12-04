@@ -1,6 +1,8 @@
 import { Module } from "@nestjs/common";
+import { z } from "zod";
 import { v7 as uuidv7 } from "uuid";
 import { DbExecutor, UNIT_OF_WORK, type UnitOfWork } from "../../platform/db/index.js";
+import type { AccountId } from "../../shared-kernel/index.js";
 import { COVERAGE_API, type CoverageApi, CoverageModule } from "../coverage/index.js";
 import { IDENTITY_API, type IdentityApi, IdentityModule } from "../identity/index.js";
 import { CreateAddress } from "./application/create-address/create-address.handler.js";
@@ -12,6 +14,7 @@ import { RegisterCustomer } from "./application/register-customer/register-custo
 import { SetDefaultAddress } from "./application/set-default-address/set-default-address.handler.js";
 import { UpdateAddress } from "./application/update-address/update-address.handler.js";
 import { UpdateProfile } from "./application/update-profile/update-profile.handler.js";
+import { CUSTOMERS_API, type CustomersApi } from "./customers.api.js";
 import type { AddressId } from "./domain/address.js";
 import { ADDRESS_REPOSITORY, type AddressRepository } from "./domain/ports/address.repository.js";
 import { CUSTOMER_DATA_ERASER, type CustomerDataEraser } from "./domain/ports/customer-data-eraser.js";
@@ -85,7 +88,24 @@ export const CUSTOMERS_DATA_SOURCES = Symbol("CUSTOMERS_DATA_SOURCES");
       inject: [CUSTOMER_DATA_ERASER],
       useFactory: (eraser: CustomerDataEraser) => [new EraseCustomerDataOnAccountDeleted(eraser)],
     },
+    {
+      provide: CUSTOMERS_API,
+      inject: [ADDRESS_REPOSITORY],
+      useFactory: (addresses: AddressRepository): CustomersApi => ({
+        findAddress: async (accountId, addressId) => {
+          if (!z.uuid().safeParse(addressId).success) return null;
+          const address = await addresses.findLive(accountId as AccountId, addressId.toLowerCase() as AddressId);
+          return address && {
+            label: address.label,
+            location: address.location,
+            reference: address.reference,
+            street: address.street,
+            neighborhood: address.neighborhood,
+          };
+        },
+      }),
+    },
   ],
-  exports: [CUSTOMERS_SUBSCRIBERS, CUSTOMERS_DATA_SOURCES],
+  exports: [CUSTOMERS_SUBSCRIBERS, CUSTOMERS_DATA_SOURCES, CUSTOMERS_API],
 })
 export class CustomersModule {}
