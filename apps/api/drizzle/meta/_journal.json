@@ -99,6 +99,13 @@
       "when": 1796342177358,
       "tag": "0013_catalog_stores",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796342257368,
+      "tag": "0014_catalog_menu",
+      "breakpoints": true
     }
   ]
 }
