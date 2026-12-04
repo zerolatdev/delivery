@@ -40,7 +40,7 @@ describe("checkout y pedidos del cliente", () => {
   const tokens = new FakeAccessTokenVerifier();
   const http = () => request(app.getHttpServer());
 
-  async function account(role: "customer" | "merchant") {
+  async function account(role: "customer" | "merchant" | "admin") {
     const id = uuidv7();
     await db.insert(accounts).values({ id, email: `${id}@example.com`, status: "active" });
     await db.insert(accountRoles).values({ accountId: id, role, status: "approved" });
@@ -282,6 +282,44 @@ describe("checkout y pedidos del cliente", () => {
     it("400 con un cursor inválido o un estado desconocido", async () => {
       expect((await list("/v1/me/orders?cursor=basura", customer)).status).toBe(400);
       expect((await list("/v1/merchant/orders?status=COOKING", merchant)).status).toBe(400);
+    });
+  });
+
+  describe("cancelación", () => {
+    async function placed(): Promise<string> {
+      const line = { productId: ids.pollo, quantity: 1, optionIds: [ids.half] };
+      const quoted = checkoutQuoteResponseSchema.parse((await quote([line])).body);
+      const body = { storeId: ids.store, addressId: ids.address, lines: [line], paymentMethod: "cash", expectedTotal: quoted.pricing!.total };
+      return orderResponseSchema.parse((await http().post("/v1/orders").set(customer).set("Idempotency-Key", uuidv7()).send(body)).body).order.id;
+    }
+    const cancel = (id: string, auth = customer, body: object = { reasonCode: "CHANGED_MIND" }) =>
+      http().post(`/v1/orders/${id}/cancel`).set(auth).send(body);
+    const accept = (id: string) => http().post(`/v1/merchant/orders/${id}/accept`).set(merchant).send({ prepMinutes: 20 });
+
+    it("el cliente cancela mientras el comercio no aceptó", async () => {
+      const id = await placed();
+      const res = await cancel(id);
+      expect([res.status, res.body.order.status, res.body.order.allowedActions]).toEqual([200, "CANCELLED", []]);
+      expect(res.body.order.timeline.at(-1)).toMatchObject({ type: "customer.cancel", reasonCode: "CHANGED_MIND" });
+    });
+
+    it("después de aceptado el cliente ya no puede (409) y otro cliente recibe 404", async () => {
+      const id = await placed();
+      expect((await cancel(id, await account("customer"))).status).toBe(404);
+      await accept(id);
+      const res = await cancel(id);
+      expect([res.status, res.body.code]).toEqual([409, "ORDER_TRANSITION_NOT_ALLOWED"]);
+    });
+
+    it("el admin cancela un pedido aceptado con nota; sin nota es 400 y sin rol 403", async () => {
+      const id = await placed();
+      await accept(id);
+      const admin = await account("admin");
+      const url = `/v1/admin/orders/${id}/cancel`;
+      expect((await http().post(url).set(admin).send({ reasonCode: "OTHER" })).status).toBe(400);
+      expect((await http().post(url).set(customer).send({ reasonCode: "OTHER", note: "x" })).status).toBe(403);
+      const res = await http().post(url).set(admin).send({ reasonCode: "SUSPECTED_FRAUD", note: "Pedido de prueba" });
+      expect([res.status, res.body.order.status]).toEqual([200, "CANCELLED"]);
     });
   });
 });

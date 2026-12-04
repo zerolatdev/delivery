@@ -1,5 +1,5 @@
 import type { OrderReasonCode } from "@delivery/shared";
-import { and, asc, desc, eq, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, lte, type SQL } from "drizzle-orm";
 import { sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import type { DbExecutor } from "../../../../platform/db/index.js";
@@ -211,6 +211,18 @@ export class DrizzleOrderRepository implements OrderRepository {
       .where(and(...conditions))
       .orderBy(desc(orders.createdAt), desc(orders.id))
       .limit(filter.limit);
+  }
+
+  async findOverdueForResponse(now: Date, limit: number): Promise<OrderId[]> {
+    // Usa el índice parcial orders_response_due_idx (WHERE status = 'PLACED').
+    const rows = await this.executor
+      .get()
+      .select({ id: orders.id })
+      .from(orders)
+      .where(and(eq(orders.status, "PLACED"), lte(orders.merchantResponseDueAt, now)))
+      .orderBy(asc(orders.merchantResponseDueAt))
+      .limit(limit);
+    return rows.map((r) => r.id as OrderId);
   }
 
   /** `order_events` + outbox en la misma transacción. La clave de la acción va en el último evento (el del comando). */

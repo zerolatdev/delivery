@@ -33,6 +33,8 @@ export interface OrderRepository {
   timeline(orderId: OrderId): Promise<OrderTimelineEntry[]>;
   /** Más recientes primero. */
   listSummaries(filter: OrderListFilter): Promise<OrderSummary[]>;
+  /** Pedidos en PLACED cuyo plazo de respuesta del comercio ya venció, los más antiguos primero. */
+  findOverdueForResponse(now: Date, limit: number): Promise<OrderId[]>;
 }
 
 /** Fila de un listado (bandeja del comercio, historial del cliente). */
