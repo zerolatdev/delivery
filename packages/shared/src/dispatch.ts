@@ -100,3 +100,16 @@ export const positionBatchResponseSchema = z.object({
   rejected: z.object({ inaccurate: z.int().nonnegative(), clockAhead: z.int().nonnegative() }),
 });
 export type PositionBatchResponse = z.infer<typeof positionBatchResponseSchema>;
+
+/**
+ * GET /v1/orders/:id/tracking (cliente dueño del pedido). La posición solo aparece con el pedido en
+ * camino (PICKED_UP); antes se muestra el estado sin mapa. `stale`: sin lecturas recientes.
+ * `etaSeconds` es aproximado: la app lo muestra como rango, nunca exacto.
+ */
+export const orderTrackingResponseSchema = z.object({
+  status: deliveryStatusSchema,
+  position: z.object({ location: geoPointSchema, recordedAt: z.iso.datetime({ offset: true }) }).nullable(),
+  stale: z.boolean(),
+  etaSeconds: z.int().nonnegative().nullable(),
+});
+export type OrderTrackingResponse = z.infer<typeof orderTrackingResponseSchema>;
