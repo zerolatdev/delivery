@@ -7,7 +7,7 @@ import { formatMoney } from "@/features/catalog";
 import { problemCode } from "@/shared/api-client/errors";
 import { t } from "@/shared/lib/i18n/t";
 import { newIdempotencyKey } from "@/shared/lib/idempotency";
-import { Button, colors, spacing, Text, TextField } from "@/shared/ui";
+import { Button, Card, Chip, colors, Notice, spacing, Text, TextField } from "@/shared/ui";
 import { useCheckoutQuote, usePlaceOrder } from "../api/checkout";
 import { cashError, parseCash, suggestedBill } from "../model/cash";
 import { checkoutErrorMessage, isDefinitiveFailure, issueMessage } from "../model/checkout-messages";
@@ -78,7 +78,7 @@ export function CheckoutView({ onPlaced, onChangeAddress }: { onPlaced: (order: 
       <ScrollView contentContainerStyle={styles.content}>
         <Text variant="title">{t("checkout.title", { store: store.name })}</Text>
 
-        <View style={styles.card}>
+        <Card>
           {cart.lines.map((line, i) => {
             const issue = lineIssue(i);
             return (
@@ -91,22 +91,24 @@ export function CheckoutView({ onPlaced, onChangeAddress }: { onPlaced: (order: 
                   </View>
                 </View>
                 {issue && (
-                  <View style={styles.issue}>
-                    <Text style={styles.issueText}>{t(issueMessage(issue))}</Text>
-                    <Pressable accessibilityRole="button" onPress={() => setQuantity(line.key, 0)}>
-                      <Text variant="label" style={styles.link}>
-                        {t("checkout.remove")}
-                      </Text>
-                    </Pressable>
-                  </View>
+                  <Notice
+                    message={t(issueMessage(issue))}
+                    action={
+                      <Pressable accessibilityRole="button" onPress={() => setQuantity(line.key, 0)} hitSlop={8}>
+                        <Text variant="label" style={styles.link}>
+                          {t("checkout.remove")}
+                        </Text>
+                      </Pressable>
+                    }
+                  />
                 )}
               </View>
             );
           })}
-        </View>
+        </Card>
 
         {address ? (
-          <View style={[styles.card, styles.row]}>
+          <Card style={styles.row}>
             <View style={styles.flex}>
               <Text variant="label">{address.label}</Text>
               <Text tone="muted">{address.reference}</Text>
@@ -116,12 +118,12 @@ export function CheckoutView({ onPlaced, onChangeAddress }: { onPlaced: (order: 
                 {t("checkout.changeAddress")}
               </Text>
             </Pressable>
-          </View>
+          </Card>
         ) : (
           <Button label={t("checkout.noAddress")} variant="secondary" onPress={onChangeAddress} />
         )}
 
-        <View style={styles.card}>
+        <Card>
           <Text variant="label">{t("checkout.cashOnly")}</Text>
           <Text tone="muted">{t("checkout.cash.question")}</Text>
           <View style={styles.row}>
@@ -141,22 +143,22 @@ export function CheckoutView({ onPlaced, onChangeAddress }: { onPlaced: (order: 
               error={cashProblem && t(cashProblem === "tooLow" ? "checkout.cash.tooLow" : "checkout.cash.invalid")}
             />
           )}
-        </View>
+        </Card>
 
-        {quote.isError && <ErrorText message={t(checkoutErrorMessage(quote.error))} />}
+        {quote.isError && <Notice message={t(checkoutErrorMessage(quote.error))} />}
         {generalIssues.map((issue, i) => (
-          <ErrorText key={i} message={t(issueMessage(issue))} />
+          <Notice key={i} message={t(issueMessage(issue))} />
         ))}
         {pricing ? (
-          <View style={styles.card}>
+          <Card>
             <Row label={t("checkout.subtotal")} cents={pricing.subtotal.cents} />
             <Row label={t("checkout.deliveryFee")} cents={pricing.deliveryFee.cents} />
             <Row label={t("checkout.total")} cents={pricing.total.cents} strong />
-          </View>
+          </Card>
         ) : (
           quote.isFetching && <ActivityIndicator />
         )}
-        {place.isError && problemCode(place.error) !== "PRICE_CHANGED" && <ErrorText message={t(checkoutErrorMessage(place.error))} />}
+        {place.isError && problemCode(place.error) !== "PRICE_CHANGED" && <Notice message={t(checkoutErrorMessage(place.error))} />}
       </ScrollView>
 
       <Button
@@ -202,29 +204,6 @@ export function CheckoutView({ onPlaced, onChangeAddress }: { onPlaced: (order: 
   }
 }
 
-function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ checked: selected }}
-      onPress={onPress}
-      style={[styles.chip, selected && styles.chipSelected]}
-    >
-      <Text variant="label" style={selected ? { color: colors.background } : undefined}>
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
-function ErrorText({ message }: { message: string }) {
-  return (
-    <Text variant="label" accessibilityLiveRegion="polite" style={{ color: colors.danger }}>
-      {message}
-    </Text>
-  );
-}
-
 function Row({ label, cents, strong = false }: { label: string; cents: number; strong?: boolean }) {
   return (
     <View style={styles.row}>
@@ -240,14 +219,9 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { flex: 1, justifyContent: "center" },
   content: { gap: spacing.md, paddingBottom: spacing.lg },
-  card: { gap: spacing.sm, padding: spacing.md, borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.textMuted },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   lineBlock: { gap: spacing.xs },
-  issue: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, borderRadius: 8, backgroundColor: "#FEF2F2" },
-  issueText: { flex: 1, color: colors.danger },
   link: { color: colors.primary },
-  chip: { paddingVertical: spacing.sm, paddingHorizontal: spacing.md, borderRadius: 999, borderWidth: 1, borderColor: colors.textMuted },
-  chipSelected: { backgroundColor: colors.text, borderColor: colors.text },
   backdrop: { flex: 1, justifyContent: "center", padding: spacing.lg, backgroundColor: "rgba(0,0,0,0.4)" },
   dialog: { gap: spacing.md, padding: spacing.lg, borderRadius: 16, backgroundColor: colors.background },
 });

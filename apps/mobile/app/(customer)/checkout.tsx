@@ -8,7 +8,7 @@ import { Screen } from "@/shared/ui";
 export default function CheckoutScreen() {
   const clear = useCartStore((s) => s.clear);
   return (
-    <Screen>
+    <Screen surface>
       <CheckoutView
         onChangeAddress={() => router.push("/addresses/new")}
         onPlaced={() => {

@@ -67,7 +67,7 @@ export function StoreMenu({ storeId, onSelectProduct }: StoreMenuProps) {
         <View style={styles.header}>
           <Text variant="title">{store.name}</Text>
           {store.description && <Text tone="muted">{store.description}</Text>}
-          <Text style={{ color: store.isOpen ? colors.primary : colors.textMuted }}>
+          <Text style={{ color: store.isOpen ? colors.success : colors.textMuted }}>
             {`${t(status.key, status.params)} · ${t("catalog.store.prepTime", { minutes: store.prepTimeMinutes })}`}
           </Text>
         </View>
@@ -95,7 +95,7 @@ const styles = StyleSheet.create({
   center: { flex: 1, justifyContent: "center", gap: spacing.md },
   header: { gap: spacing.xs, marginBottom: spacing.md },
   section: { marginTop: spacing.lg, marginBottom: spacing.sm, color: colors.textMuted, textTransform: "uppercase" },
-  product: { paddingVertical: spacing.sm, gap: spacing.xs, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.textMuted },
+  product: { paddingVertical: spacing.sm, gap: spacing.xs, borderBottomWidth: 1, borderColor: colors.border },
   soldOut: { opacity: 0.6 },
   row: { flexDirection: "row", gap: spacing.sm },
 });

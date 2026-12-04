@@ -27,7 +27,7 @@ function StoreCard({ store, onPress }: { store: StoreSummaryDto; onPress: () => 
     <Pressable accessibilityRole="button" onPress={onPress} style={[styles.card, !store.isOpen && styles.closed]}>
       <Text variant="label">{store.name}</Text>
       {store.description && <Text tone="muted">{store.description}</Text>}
-      <Text style={{ color: store.isOpen ? colors.primary : colors.textMuted }}>{t(status.key, status.params)}</Text>
+      <Text style={{ color: store.isOpen ? colors.success : colors.textMuted }}>{t(status.key, status.params)}</Text>
       <Text tone="muted">{details.join(" · ")}</Text>
       {store.deliveryFeeCents === null && <Text style={{ color: colors.danger }}>{t("catalog.store.outOfRange")}</Text>}
     </Pressable>
@@ -63,6 +63,6 @@ export function StoreList({ point, onOpenStore, header }: StoreListProps) {
 
 const styles = StyleSheet.create({
   center: { flex: 1, justifyContent: "center", gap: spacing.md },
-  card: { borderWidth: 1, borderColor: colors.textMuted, borderRadius: 12, padding: spacing.md, gap: spacing.xs },
+  card: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: spacing.md, gap: spacing.xs },
   closed: { opacity: 0.7 },
 });
