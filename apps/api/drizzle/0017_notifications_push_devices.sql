@@ -3,6 +3,7 @@ CREATE SCHEMA "notifications";
 CREATE TABLE "notifications"."push_devices" (
 	"token" text PRIMARY KEY NOT NULL,
 	"account_id" uuid NOT NULL,
+	"installation_id" uuid NOT NULL,
 	"platform" text NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"last_seen_at" timestamp with time zone DEFAULT now() NOT NULL,

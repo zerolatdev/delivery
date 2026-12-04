@@ -1,5 +1,5 @@
 {
-  "id": "163fa9bb-125c-4056-a082-e3fb2329d2ac",
+  "id": "a2e40025-c51e-406a-908f-2ad08a340d59",
   "prevId": "c5f5f5dc-1676-41f2-a37f-1f245d7ed792",
   "version": "7",
   "dialect": "postgresql",
@@ -1600,6 +1600,12 @@
         },
         "account_id": {
           "name": "account_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "installation_id": {
+          "name": "installation_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true

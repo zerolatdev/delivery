@@ -1,9 +1,9 @@
 import { Injectable } from "@nestjs/common";
 import type { RegisterPushDeviceRequest } from "@delivery/shared";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, or, sql } from "drizzle-orm";
 import { DbExecutor } from "../../platform/db/index.js";
 import type { PersonalDataSource } from "../../platform/privacy/index.js";
-import type { AccountId } from "../../shared-kernel/index.js";
+import { type AccountId, type DomainError, domainError, err, ok, type Result } from "../../shared-kernel/index.js";
 import { pushDevices } from "./schema.js";
 
 @Injectable()
@@ -12,16 +12,29 @@ export class PushDevicesService implements PersonalDataSource {
 
   constructor(private readonly executor: DbExecutor) {}
 
-  /** Idempotente por token; si el token era de otra cuenta, pasa a esta. */
-  async register(accountId: AccountId, device: RegisterPushDeviceRequest): Promise<void> {
-    await this.executor
+  /**
+   * Idempotente por token. Un token ya registrado solo se actualiza si es de la misma cuenta
+   * (p. ej. reinstalación con el mismo token de APNs) o trae el mismo installationId (otra cuenta
+   * inició sesión en ese teléfono). Si no, alguien que conoce el token intenta quedárselo: conflicto.
+   */
+  async register(accountId: AccountId, device: RegisterPushDeviceRequest): Promise<Result<void, DomainError>> {
+    const saved = await this.executor
       .get()
       .insert(pushDevices)
-      .values({ token: device.token, accountId, platform: device.platform })
+      .values({ token: device.token, accountId, installationId: device.installationId, platform: device.platform })
       .onConflictDoUpdate({
         target: pushDevices.token,
-        set: { accountId, platform: device.platform, lastSeenAt: sql`now()` },
-      });
+        set: { accountId, installationId: device.installationId, platform: device.platform, lastSeenAt: sql`now()` },
+        setWhere: or(
+          eq(pushDevices.accountId, accountId),
+          eq(pushDevices.installationId, device.installationId),
+        ),
+      })
+      .returning({ token: pushDevices.token });
+    if (saved.length === 0) {
+      return err(domainError("conflict", "PUSH_DEVICE_TAKEN", "El token está registrado por otra instalación"));
+    }
+    return ok(undefined);
   }
 
   /** Al cerrar sesión. Solo borra tokens propios; borrar uno inexistente no es error. */

@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, HttpCode, Param, Put } from "@nestjs/common";
 import { type RegisterPushDeviceRequest, registerPushDeviceRequestSchema } from "@delivery/shared";
 import { CurrentPrincipal, type Principal } from "../../platform/auth/index.js";
-import { ZodBody } from "../../platform/http/index.js";
+import { unwrapOrThrow, ZodBody } from "../../platform/http/index.js";
 import { PushDevicesService } from "./push-devices.service.js";
 
 /** Cualquier cuenta autenticada (cliente, comercio o repartidor) registra su dispositivo. */
@@ -15,7 +15,7 @@ export class PushDevicesController {
     @CurrentPrincipal() principal: Principal,
     @Body(new ZodBody(registerPushDeviceRequestSchema)) body: RegisterPushDeviceRequest,
   ): Promise<void> {
-    await this.devices.register(principal.accountId, body);
+    unwrapOrThrow(await this.devices.register(principal.accountId, body));
   }
 
   @Delete(":token")

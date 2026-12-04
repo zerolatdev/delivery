@@ -10,6 +10,8 @@ export const pushDevices = notificationsSchema.table(
   {
     token: text("token").primaryKey(),
     accountId: uuid("account_id").notNull(),
+    /** Generado por la app una vez por instalación: prueba de que quien registra tiene el dispositivo. */
+    installationId: uuid("installation_id").notNull(),
     platform: text("platform", { enum: PUSH_PLATFORMS }).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
