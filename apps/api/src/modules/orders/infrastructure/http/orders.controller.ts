@@ -12,12 +12,11 @@ import {
 } from "@delivery/shared";
 import type { Response } from "express";
 import { CurrentPrincipal, type Principal, RequireRoles } from "../../../../platform/auth/index.js";
-import { unwrapOrThrow, ZodBody } from "../../../../platform/http/index.js";
+import { idempotencyKey, unwrapOrThrow, ZodBody } from "../../../../platform/http/index.js";
 import { CancelOrder } from "../../application/cancel-order/cancel-order.handler.js";
 import { GetOrder } from "../../application/get-order/get-order.handler.js";
 import { ListOrders } from "../../application/list-orders/list-orders.handler.js";
 import { PlaceOrder } from "../../application/place-order/place-order.handler.js";
-import { idempotencyKey } from "./idempotency-key.js";
 import { toOrderDto, toOrderListResponse } from "./order.presenter.js";
 
 @RequireRoles("customer")
