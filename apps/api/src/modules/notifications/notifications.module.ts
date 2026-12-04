@@ -1,8 +1,10 @@
 import { Module } from "@nestjs/common";
+import { ENV, type Env } from "../../platform/config/index.js";
 import { DbExecutor } from "../../platform/db/index.js";
 import { DeletePushDevicesOnAccountDeleted } from "./delete-push-devices.subscriber.js";
 import { PUSH_SENDER, type PushSender } from "./domain/ports/push-sender.js";
 import { ConsolePushSender } from "./infrastructure/console-push.sender.js";
+import { ExpoPushSender } from "./infrastructure/expo-push.sender.js";
 import { NotificationDispatcher } from "./notification-dispatcher.js";
 import { PushDevicesController } from "./push-devices.controller.js";
 import { PushDevicesService } from "./push-devices.service.js";
@@ -16,8 +18,12 @@ export const NOTIFICATIONS_DATA_SOURCES = Symbol("NOTIFICATIONS_DATA_SOURCES");
   controllers: [PushDevicesController],
   providers: [
     PushDevicesService,
-    // El adaptador de Expo (D12) llega en el siguiente PR; mientras tanto los avisos van al log.
-    { provide: PUSH_SENDER, useClass: ConsolePushSender },
+    {
+      provide: PUSH_SENDER,
+      inject: [ENV],
+      useFactory: (env: Env): PushSender =>
+        env.PUSH_PROVIDER === "expo" ? new ExpoPushSender(env.EXPO_ACCESS_TOKEN) : new ConsolePushSender(),
+    },
     {
       provide: NOTIFICATIONS_SUBSCRIBERS,
       inject: [DbExecutor, PushDevicesService, PUSH_SENDER],
