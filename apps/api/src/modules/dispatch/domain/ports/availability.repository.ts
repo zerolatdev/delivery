@@ -6,6 +6,8 @@ export interface AvailabilityRepository {
   open(courierId: string, now: Date): Promise<Date>;
   /** Cierra el turno abierto, si hay. */
   close(courierId: string, now: Date): Promise<void>;
+  /** En turno y sin entrega en curso (capacidad 1). */
+  availableCourierIds(): Promise<string[]>;
 }
 
 export const AVAILABILITY_REPOSITORY = Symbol("AVAILABILITY_REPOSITORY");

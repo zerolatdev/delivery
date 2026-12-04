@@ -1,6 +1,8 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { type DbExecutor, isUniqueViolation } from "../../../../platform/db/index.js";
+import type { OutboxWriter } from "../../../../platform/outbox/index.js";
+import type { DomainEvent } from "../../../../shared-kernel/index.js";
 import { domainError, err, Money, ok, type Result } from "../../../../shared-kernel/index.js";
 import { Delivery, type DeliveryTimelineEntry } from "../../domain/delivery.js";
 import { ACTIVE_STATUSES } from "../../domain/delivery-status.js";
@@ -9,6 +11,7 @@ import type {
   DeliveryAlreadyExists,
   DeliveryRepository,
 } from "../../domain/ports/delivery.repository.js";
+import { COURIER_ASSIGNED, DELIVERY_CANCELLED, DELIVERY_OPENED, type DeliveryEventPayload } from "../../public-events.js";
 import { deliveries, deliveryEvents } from "./dispatch.schema.js";
 
 type Row = typeof deliveries.$inferSelect;
@@ -38,8 +41,32 @@ function toDelivery(row: Row): Delivery {
   });
 }
 
+/** Hecho público de una transición, si lo hay (con el estado posterior de la entrega). */
+function toDomainEvent(delivery: Delivery, entry: DeliveryTimelineEntry): DomainEvent | null {
+  const s = delivery.state;
+  const type =
+    entry.toStatus === "OPEN"
+      ? DELIVERY_OPENED
+      : entry.toStatus === "ASSIGNED"
+        ? COURIER_ASSIGNED
+        : entry.toStatus === "CANCELLED" && entry.fromStatus === "ASSIGNED"
+          ? DELIVERY_CANCELLED
+          : null;
+  if (!type) return null;
+  const payload: DeliveryEventPayload = {
+    deliveryId: s.id,
+    orderId: s.orderId,
+    customerId: s.customerId,
+    courierId: type === COURIER_ASSIGNED ? entry.actor.id : type === DELIVERY_CANCELLED ? s.courierId : null,
+  };
+  return { type, version: 1, aggregateType: "delivery", aggregateId: s.id, occurredAt: entry.occurredAt, payload };
+}
+
 export class DrizzleDeliveryRepository implements DeliveryRepository {
-  constructor(private readonly executor: DbExecutor) {}
+  constructor(
+    private readonly executor: DbExecutor,
+    private readonly outbox: OutboxWriter,
+  ) {}
 
   async findById(id: string): Promise<Delivery | null> {
     const [row] = await this.executor.get().select().from(deliveries).where(eq(deliveries.id, id));
@@ -144,7 +171,7 @@ export class DrizzleDeliveryRepository implements DeliveryRepository {
     return rows.length > 0;
   }
 
-  /** La clave de la acción va en el último evento (el del comando). */
+  /** `delivery_events` + outbox en la misma transacción. La clave de la acción va en el último evento (el del comando). */
   private async appendEvents(delivery: Delivery, events: DeliveryTimelineEntry[], idempotencyKey: string | null): Promise<void> {
     const s = delivery.state;
     const firstVersion = s.version - events.length + 1;
@@ -163,5 +190,6 @@ export class DrizzleDeliveryRepository implements DeliveryRepository {
         occurredAt: e.occurredAt,
       })),
     );
+    await this.outbox.append(events.flatMap((e) => toDomainEvent(delivery, e) ?? []));
   }
 }
