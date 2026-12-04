@@ -103,13 +103,14 @@ import { DrizzleStoreRepository } from "./infrastructure/persistence/drizzle-sto
     },
     {
       provide: CATALOG_API,
-      inject: [PriceSelection, GetOwnStore],
-      useFactory: (price: PriceSelection, own: GetOwnStore): CatalogApi => ({
+      inject: [PriceSelection, GetOwnStore, STORE_REPOSITORY],
+      useFactory: (price: PriceSelection, own: GetOwnStore, stores: StoreRepository): CatalogApi => ({
         priceSelection: (storeId, lines, now) => price.execute(storeId, lines, now),
         storeIdOfOwner: async (accountId) => {
           const store = await own.execute(accountId as AccountId);
           return store.ok ? store.value.id : null;
         },
+        storeLocation: async (storeId) => (await stores.findById(storeId as StoreId))?.location ?? null,
       }),
     },
   ],

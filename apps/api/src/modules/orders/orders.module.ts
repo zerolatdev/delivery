@@ -31,6 +31,7 @@ import { OrderDeadlinesPoller, type PollerLogger } from "./infrastructure/jobs/o
 import { MerchantOrdersController } from "./infrastructure/http/merchant-orders.controller.js";
 import { MyOrdersController, OrdersController } from "./infrastructure/http/orders.controller.js";
 import { DrizzleOrderRepository } from "./infrastructure/persistence/drizzle-order.repository.js";
+import { ORDERS_API, type OrdersApi } from "./orders.api.js";
 
 @Module({
   imports: [CatalogModule, CustomersModule, CoverageModule],
@@ -94,6 +95,27 @@ import { DrizzleOrderRepository } from "./infrastructure/persistence/drizzle-ord
       useFactory: (expire: ExpireUnansweredOrders, logger: PollerLogger, env: Env) =>
         new OrderDeadlinesPoller(expire, logger, env.ORDER_DEADLINES_POLL_MS, env.ORDER_DEADLINES_ENABLED ?? env.NODE_ENV !== "test"),
     },
+    {
+      provide: ORDERS_API,
+      inject: [ORDER_REPOSITORY],
+      useFactory: (repo: OrderRepository): OrdersApi => ({
+        deliveryDetails: async (orderId) => {
+          const order = await repo.findById(orderId as OrderId);
+          if (!order) return null;
+          const s = order.state;
+          const { location, reference, street, neighborhood } = s.deliveryAddress;
+          return {
+            orderId: s.id,
+            customerId: s.customerId,
+            storeId: s.storeId,
+            storeName: s.storeName,
+            cashToCollect: s.pricing.total,
+            dropoff: { location, reference, street, neighborhood },
+          };
+        },
+      }),
+    },
   ],
+  exports: [ORDERS_API],
 })
 export class OrdersModule {}
