@@ -1,5 +1,5 @@
 import type { MenuProductDto } from "@delivery/shared";
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { AddToCartSheet, CartBar } from "@/features/cart";
 import { StoreMenu } from "@/features/catalog";
@@ -12,7 +12,7 @@ export default function StoreScreen() {
   return (
     <Screen>
       <StoreMenu storeId={id} onSelectProduct={(store, product) => setPicking({ store, product })} />
-      <CartBar />
+      <CartBar onPress={() => router.push("/checkout")} />
       <AddToCartSheet store={picking?.store ?? { id, name: "" }} product={picking?.product ?? null} onClose={() => setPicking(null)} />
     </Screen>
   );
