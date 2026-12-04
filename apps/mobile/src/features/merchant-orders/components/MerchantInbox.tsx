@@ -1,11 +1,11 @@
-import type { OrderStatus, OrderSummaryDto } from "@delivery/shared";
+import type { OrderStatus } from "@delivery/shared";
 import { useState } from "react";
 import { ActivityIndicator, FlatList, StyleSheet, View } from "react-native";
-import { formatMoney } from "@/features/catalog";
 import type { MessageKey } from "@/shared/lib/i18n/es";
 import { t } from "@/shared/lib/i18n/t";
-import { Button, Card, Chip, Notice, spacing, Text } from "@/shared/ui";
+import { Button, Chip, Notice, spacing, Text } from "@/shared/ui";
 import { useMerchantOrders } from "../api/merchant-orders";
+import { InProgressCard } from "./InProgressCard";
 import { NewOrderCard } from "./NewOrderCard";
 
 const TABS: readonly { status: OrderStatus; label: MessageKey; empty: MessageKey }[] = [
@@ -48,19 +48,10 @@ export function MerchantInbox({ footer }: { footer?: React.ReactElement }) {
           contentContainerStyle={styles.list}
           ListEmptyComponent={<Text tone="muted">{t(active.empty)}</Text>}
           ListFooterComponent={footer}
-          renderItem={({ item }) => (tab === "PLACED" ? <NewOrderCard orderId={item.id} /> : <SummaryCard order={item} />)}
+          renderItem={({ item }) => (tab === "PLACED" ? <NewOrderCard orderId={item.id} /> : <InProgressCard orderId={item.id} />)}
         />
       )}
     </View>
-  );
-}
-
-function SummaryCard({ order }: { order: OrderSummaryDto }) {
-  return (
-    <Card>
-      <Text variant="label">{`#${order.id.slice(-4).toUpperCase()}`}</Text>
-      <Text tone="muted">{t("merchant.orders.summary", { count: order.itemCount, total: formatMoney(order.total.cents) })}</Text>
-    </Card>
   );
 }
 

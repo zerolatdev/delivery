@@ -5,7 +5,8 @@ import { colors, radius, spacing } from "./tokens";
 export interface ButtonProps {
   label: string;
   onPress: () => void;
-  variant?: "primary" | "secondary";
+  /** `success` para confirmar un avance (p. ej. «Marcar listo»). */
+  variant?: "primary" | "secondary" | "success";
   /** Muestra un indicador y bloquea toques repetidos. */
   loading?: boolean;
   disabled?: boolean;
@@ -21,12 +22,12 @@ export function Button({ label, onPress, variant = "primary", loading = false, d
       accessibilityState={{ disabled: inactive, busy: loading }}
       disabled={inactive}
       onPress={onPress}
-      style={({ pressed }) => [styles.base, styles[variant], pressed && (variant === "primary" ? styles.pressed : styles.pressedSecondary), inactive && styles.dimmed]}
+      style={({ pressed }) => [styles.base, styles[variant], pressed && (variant === "secondary" ? styles.pressedSecondary : styles.pressed), inactive && styles.dimmed]}
     >
       {loading ? (
-        <ActivityIndicator color={variant === "primary" ? colors.onStatus : colors.text} />
+        <ActivityIndicator color={variant === "secondary" ? colors.text : colors.onStatus} />
       ) : (
-        <Text variant="label" style={{ color: variant === "primary" ? colors.onStatus : colors.text }}>
+        <Text variant="label" style={{ color: variant === "secondary" ? colors.text : colors.onStatus }}>
           {label}
         </Text>
       )}
@@ -37,8 +38,9 @@ export function Button({ label, onPress, variant = "primary", loading = false, d
 const styles = StyleSheet.create({
   base: { minHeight: 48, borderRadius: radius.sm, paddingHorizontal: spacing.md, alignItems: "center", justifyContent: "center" },
   primary: { backgroundColor: colors.primary },
+  success: { backgroundColor: colors.success },
   secondary: { backgroundColor: colors.background, borderWidth: 1, borderColor: colors.textMuted },
-  pressed: { backgroundColor: colors.primaryPressed },
+  pressed: { opacity: 0.85 },
   pressedSecondary: { backgroundColor: colors.surface },
   dimmed: { opacity: 0.6 },
 });

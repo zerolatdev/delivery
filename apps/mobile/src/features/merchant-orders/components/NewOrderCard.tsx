@@ -1,56 +1,28 @@
 import type { RejectOrderRequest } from "@delivery/shared";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { ActivityIndicator, Modal, StyleSheet, View } from "react-native";
 import { formatMoney } from "@/features/catalog";
-import { ApiError } from "@/shared/api-client/errors";
 import { t } from "@/shared/lib/i18n/t";
-import { newIdempotencyKey } from "@/shared/lib/idempotency";
 import { Button, Card, Chip, colors, Notice, spacing, StatusPill, Text } from "@/shared/ui";
-import { type MerchantAction, useMerchantAction, useMerchantOrder } from "../api/merchant-orders";
+import { useMerchantOrder } from "../api/merchant-orders";
 import { countdown, PREP_OPTIONS } from "../model/timing";
+import { useNow, useOrderActions } from "./use-order-actions";
 
 const REJECT_REASONS: readonly RejectOrderRequest["reasonCode"][] = ["TOO_BUSY", "OUT_OF_STOCK", "CLOSING_SOON", "OTHER"];
-
-function useNow(everyMs: number) {
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), everyMs);
-    return () => clearInterval(id);
-  }, [everyMs]);
-  return now;
-}
 
 /** Pedido por aceptar: qué lleva, cuánto paga y cuánto queda para responder. */
 export function NewOrderCard({ orderId }: { orderId: string }) {
   const order = useMerchantOrder(orderId);
-  const action = useMerchantAction(orderId);
   const now = useNow(1000);
   const [prep, setPrep] = useState<number>(20);
   const [rejecting, setRejecting] = useState(false);
-  const keyRef = useRef<string | null>(null);
+  const { run, mutation: action, gone } = useOrderActions(orderId, () => setRejecting(false));
 
   if (order.isPending) return <ActivityIndicator />;
   if (order.isError) return <Notice message={t("merchant.orders.error.load")} />;
   const o = order.data;
   const left = o.merchantResponseDueAt ? countdown(o.merchantResponseDueAt, now) : null;
 
-  function run(next: MerchantAction) {
-    keyRef.current ??= newIdempotencyKey();
-    action.mutate(
-      { action: next, idempotencyKey: keyRef.current },
-      {
-        onSuccess: () => {
-          keyRef.current = null;
-          setRejecting(false);
-        },
-        onError: (error) => {
-          if (!(error instanceof ApiError && error.transient)) keyRef.current = null;
-        },
-      },
-    );
-  }
-
-  const gone = action.error instanceof ApiError && (action.error.status === 409 || action.error.status === 404);
   return (
     <Card>
       <View style={styles.row}>
