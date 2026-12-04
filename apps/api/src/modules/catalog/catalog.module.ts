@@ -1,10 +1,12 @@
 import { Module } from "@nestjs/common";
 import { v7 as uuidv7 } from "uuid";
 import { DbExecutor, UNIT_OF_WORK, type UnitOfWork } from "../../platform/db/index.js";
+import { ArchiveProduct } from "./application/archive-product/archive-product.handler.js";
 import { GetOwnMenu } from "./application/get-own-menu/get-own-menu.handler.js";
 import { GetOwnStore } from "./application/get-own-store/get-own-store.handler.js";
 import { PauseStore } from "./application/pause-store/pause-store.handler.js";
 import { PublishStore } from "./application/publish-store/publish-store.handler.js";
+import { SetProductAvailability } from "./application/set-product-availability/set-product-availability.handler.js";
 import { SetStoreSchedule } from "./application/set-store-schedule/set-store-schedule.handler.js";
 import { UpsertCategory } from "./application/upsert-category/upsert-category.handler.js";
 import { UpsertProduct } from "./application/upsert-product/upsert-product.handler.js";
@@ -62,6 +64,16 @@ import { DrizzleStoreRepository } from "./infrastructure/persistence/drizzle-sto
       inject: [UNIT_OF_WORK, GetOwnStore, MENU_REPOSITORY, VerticalRulesRegistry],
       useFactory: (uow: UnitOfWork, own: GetOwnStore, menu: MenuRepository, rules: VerticalRulesRegistry) =>
         new UpsertProduct(uow, own, menu, rules),
+    },
+    {
+      provide: SetProductAvailability,
+      inject: [UNIT_OF_WORK, GetOwnStore, MENU_REPOSITORY],
+      useFactory: (uow: UnitOfWork, own: GetOwnStore, menu: MenuRepository) => new SetProductAvailability(uow, own, menu),
+    },
+    {
+      provide: ArchiveProduct,
+      inject: [UNIT_OF_WORK, GetOwnStore, MENU_REPOSITORY],
+      useFactory: (uow: UnitOfWork, own: GetOwnStore, menu: MenuRepository) => new ArchiveProduct(uow, own, menu, () => new Date()),
     },
   ],
 })

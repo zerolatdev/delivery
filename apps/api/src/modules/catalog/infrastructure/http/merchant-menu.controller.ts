@@ -1,5 +1,7 @@
-import { Body, Controller, Get, HttpCode, Param, Put } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Put } from "@nestjs/common";
 import {
+  type SetAvailabilityRequest,
+  setAvailabilityRequestSchema,
   type StoreMenuResponse,
   type UpsertCategoryRequest,
   upsertCategoryRequestSchema,
@@ -10,7 +12,9 @@ import { z } from "zod";
 import { CurrentPrincipal, type Principal, RequireRoles } from "../../../../platform/auth/index.js";
 import { DomainHttpError, unwrapOrThrow, ZodBody } from "../../../../platform/http/index.js";
 import { domainError, Money } from "../../../../shared-kernel/index.js";
+import { ArchiveProduct } from "../../application/archive-product/archive-product.handler.js";
 import { GetOwnMenu } from "../../application/get-own-menu/get-own-menu.handler.js";
+import { SetProductAvailability } from "../../application/set-product-availability/set-product-availability.handler.js";
 import { UpsertCategory } from "../../application/upsert-category/upsert-category.handler.js";
 import { type ProductFields, UpsertProduct } from "../../application/upsert-product/upsert-product.handler.js";
 import type { CategoryId } from "../../domain/menu-category.js";
@@ -51,6 +55,8 @@ export class MerchantMenuController {
     private readonly getOwnMenu: GetOwnMenu,
     private readonly upsertCategory: UpsertCategory,
     private readonly upsertProduct: UpsertProduct,
+    private readonly setProductAvailability: SetProductAvailability,
+    private readonly archiveProduct: ArchiveProduct,
   ) {}
 
   /** Incluye categorías ocultas y productos agotados. */
@@ -78,5 +84,23 @@ export class MerchantMenuController {
     @Body(new ZodBody(upsertProductRequestSchema)) body: UpsertProductRequest,
   ): Promise<void> {
     unwrapOrThrow(await this.upsertProduct.execute(principal.accountId, uuidParam<ProductId>(id), toProductFields(body)));
+  }
+
+  @Patch("products/:id/availability")
+  @HttpCode(204)
+  async availability(
+    @CurrentPrincipal() principal: Principal,
+    @Param("id") id: string,
+    @Body(new ZodBody(setAvailabilityRequestSchema)) body: SetAvailabilityRequest,
+  ): Promise<void> {
+    unwrapOrThrow(await this.setProductAvailability.execute(principal.accountId, uuidParam<ProductId>(id), body.available));
+  }
+
+  /** Archiva (no borra). Idempotente: uno ya archivado, ajeno o inexistente también responde 204. */
+  @Delete("products/:id")
+  @HttpCode(204)
+  async archive(@CurrentPrincipal() principal: Principal, @Param("id") id: string): Promise<void> {
+    if (!z.uuid().safeParse(id).success) return;
+    unwrapOrThrow(await this.archiveProduct.execute(principal.accountId, id.toLowerCase() as ProductId));
   }
 }
