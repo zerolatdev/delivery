@@ -1,5 +1,5 @@
-import { type CancelOrderRequest, IDEMPOTENCY_KEY_HEADER, type OrderDto, orderResponseSchema } from "@delivery/shared";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type CancelOrderRequest, IDEMPOTENCY_KEY_HEADER, type OrderDto, orderListResponseSchema, orderResponseSchema } from "@delivery/shared";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { withRetry } from "@/shared/api-client/retry";
 import { useAppServices } from "@/shared/lib/services";
 
@@ -36,5 +36,21 @@ export function useCancelOrder(id: string) {
       ).order,
     onSuccess: (order) => queryClient.setQueryData(orderQueryKey(id), order),
     onSettled: () => queryClient.invalidateQueries({ queryKey: orderQueryKey(id) }),
+  });
+}
+
+/** GET /v1/me/orders, más recientes primero, de a 20 por página. */
+export function useMyOrders() {
+  const { http } = useAppServices();
+  return useInfiniteQuery({
+    queryKey: ["orders", "mine"],
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam, signal }) =>
+      http.request(`/v1/me/orders${pageParam ? `?cursor=${encodeURIComponent(pageParam)}` : ""}`, {
+        schema: orderListResponseSchema,
+        auth: true,
+        signal,
+      }),
+    getNextPageParam: (last) => last.nextCursor,
   });
 }
