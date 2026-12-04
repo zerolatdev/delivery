@@ -6,6 +6,7 @@ import { CoverageModule } from "./modules/coverage/index.js";
 import { CUSTOMERS_DATA_SOURCES, CUSTOMERS_SUBSCRIBERS, CustomersModule } from "./modules/customers/index.js";
 import { IDENTITY_DATA_SOURCES, IDENTITY_SUBSCRIBERS, IdentityModule } from "./modules/identity/index.js";
 import { LegalModule } from "./modules/legal/index.js";
+import { NOTIFICATIONS_DATA_SOURCES, NOTIFICATIONS_SUBSCRIBERS, NotificationsModule } from "./modules/notifications/index.js";
 import { OrdersModule } from "./modules/orders/index.js";
 import { HealthModule } from "./platform/health/health.module.js";
 import { PlatformHttpModule } from "./platform/http/index.js";
@@ -27,13 +28,14 @@ import { PrivacyModule } from "./platform/privacy/index.js";
     CustomersModule,
     CatalogModule,
     OrdersModule,
+    NotificationsModule,
     OutboxRelayModule.forRoot({
-      imports: [IdentityModule, CustomersModule],
-      subscribers: [IDENTITY_SUBSCRIBERS, CUSTOMERS_SUBSCRIBERS],
+      imports: [IdentityModule, CustomersModule, NotificationsModule],
+      subscribers: [IDENTITY_SUBSCRIBERS, CUSTOMERS_SUBSCRIBERS, NOTIFICATIONS_SUBSCRIBERS],
     }),
     PrivacyModule.forRoot({
-      imports: [IdentityModule, CustomersModule],
-      sources: [IDENTITY_DATA_SOURCES, CUSTOMERS_DATA_SOURCES],
+      imports: [IdentityModule, CustomersModule, NotificationsModule],
+      sources: [IDENTITY_DATA_SOURCES, CUSTOMERS_DATA_SOURCES, NOTIFICATIONS_DATA_SOURCES],
     }),
   ],
 })

@@ -118,6 +118,7 @@ describe("identity.account_deleted → customers borra perfil y direcciones", ()
     expect(rows.rows).toEqual([
       { consumer: "customers.erase_customer_data", published: true },
       { consumer: "identity.delete_auth_user", published: true },
+      { consumer: "notifications.delete_push_devices", published: true },
     ]);
   });
 });

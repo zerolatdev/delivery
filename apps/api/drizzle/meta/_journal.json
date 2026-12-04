@@ -120,6 +120,13 @@
       "when": 1796405103447,
       "tag": "0016_orders_append_only",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796409342225,
+      "tag": "0017_notifications_push_devices",
+      "breakpoints": true
     }
   ]
 }
