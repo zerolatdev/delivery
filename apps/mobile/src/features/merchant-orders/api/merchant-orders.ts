@@ -1,6 +1,7 @@
 import {
   type AcceptOrderRequest,
   IDEMPOTENCY_KEY_HEADER,
+  type MerchantCancelOrderRequest,
   type OrderStatus,
   orderListResponseSchema,
   orderResponseSchema,
@@ -34,7 +35,9 @@ export function useMerchantOrder(id: string) {
 
 export type MerchantAction =
   | { kind: "accept"; body: AcceptOrderRequest }
-  | { kind: "reject"; body: RejectOrderRequest };
+  | { kind: "reject"; body: RejectOrderRequest }
+  | { kind: "ready"; body?: undefined }
+  | { kind: "cancel"; body: MerchantCancelOrderRequest };
 
 /** Ejecuta una acción con Idempotency-Key (reintentos seguros) y refresca la bandeja. */
 export function useMerchantAction(id: string) {
