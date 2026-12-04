@@ -36,6 +36,12 @@ export const errorCodeSchema = z.enum([
   "ORDER_CLOSED",
   "CHECKOUT_INVALID",
   "PRICE_CHANGED",
+  // Despacho
+  "DELIVERY_NOT_FOUND",
+  "DELIVERY_TRANSITION_NOT_ALLOWED",
+  "ALREADY_ASSIGNED",
+  "HAS_ACTIVE_DELIVERY",
+  "COURIER_OFFLINE",
   // Notificaciones
   "PUSH_DEVICE_CHALLENGE_INVALID",
 ]);
