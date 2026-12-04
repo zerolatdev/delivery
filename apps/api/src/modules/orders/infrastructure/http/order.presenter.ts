@@ -1,4 +1,5 @@
-import type { MoneyDto, OrderDto, OrderPricingDto, PricedLineDto } from "@delivery/shared";
+import type { MoneyDto, OrderDto, OrderListResponse, OrderPricingDto, PricedLineDto } from "@delivery/shared";
+import type { OrderPage } from "../../application/list-orders/list-orders.handler.js";
 import type { Money } from "../../../../shared-kernel/index.js";
 import type { OrderTimelineEntry } from "../../domain/order-events.js";
 import type { OrderLine } from "../../domain/order-line.js";
@@ -64,3 +65,16 @@ export function toOrderDto(order: Order, timeline: readonly OrderTimelineEntry[]
     allowedActions: order.allowedActionsFor(viewer),
   };
 }
+
+export const toOrderListResponse = (page: OrderPage): OrderListResponse => ({
+  orders: page.orders.map((o) => ({
+    id: o.id,
+    storeId: o.storeId,
+    storeName: o.storeName,
+    status: o.status,
+    createdAt: o.createdAt.toISOString(),
+    total: { cents: o.totalCents, currency: "USD" },
+    itemCount: o.itemCount,
+  })),
+  nextCursor: page.nextCursor,
+});

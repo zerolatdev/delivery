@@ -55,6 +55,7 @@ orderRepositoryContract("DrizzleOrderRepository (PGlite + PostGIS)", async () =>
     save: (order, key) => uow.run(() => repo.save(order, key)),
     hasTransition: (id, key) => repo.hasTransition(id, key),
     timeline: (id) => repo.timeline(id),
+    listSummaries: (f) => repo.listSummaries(f),
   };
   return { repo: transactional, outboxTypes: outboxTypes(testDb.db) };
 });
