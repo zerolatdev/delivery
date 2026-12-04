@@ -30,7 +30,7 @@ function assignedTo(courierId: string) {
 describe("Delivery", () => {
   it("se abre sin repartidor y registra el hecho", () => {
     const delivery = Delivery.open(input, t0);
-    expect(delivery.state).toMatchObject({ status: "OPEN", courierId: null, version: 0, openedAt: t0 });
+    expect(delivery.state).toMatchObject({ status: "OPEN", courierId: null, version: 1, openedAt: t0 });
     expect(delivery.pullPendingEvents()).toEqual([
       { fromStatus: null, toStatus: "OPEN", actor: { type: "system", id: null }, reasonCode: null, note: null, occurredAt: t0 },
     ]);
@@ -56,7 +56,7 @@ describe("Delivery", () => {
     const delivery = assignedTo(ana);
     must(delivery.confirmPickup(ana, later(10)));
     must(delivery.complete(ana, later(20)));
-    expect(delivery.state).toMatchObject({ status: "DELIVERED", pickedUpAt: later(10) });
+    expect(delivery.state).toMatchObject({ status: "DELIVERED", pickedUpAt: later(10), version: 4 });
     expect(delivery.pullPendingEvents().map((e) => [e.fromStatus, e.toStatus, e.actor.id])).toEqual([
       ["ASSIGNED", "PICKED_UP", ana],
       ["PICKED_UP", "DELIVERED", ana],

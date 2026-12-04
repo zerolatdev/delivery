@@ -32,7 +32,7 @@ export interface DeliveryState {
   readonly cashToCollect: Money;
   readonly status: DeliveryStatus;
   readonly courierId: string | null;
-  /** Bloqueo optimista: el repositorio actualiza solo si no cambió desde que se leyó. */
+  /** Sube 1 por transición. El repositorio escribe solo si en la base sigue `version - eventos pendientes`. */
   readonly version: number;
   readonly openedAt: Date;
   readonly assignedAt: Date | null;
@@ -58,7 +58,7 @@ export class Delivery {
       ...input,
       status: "OPEN",
       courierId: null,
-      version: 0,
+      version: 1,
       openedAt: now,
       assignedAt: null,
       pickedUpAt: null,
@@ -131,7 +131,7 @@ export class Delivery {
   ): Result<void, DeliveryError> {
     const from = this.current.status;
     if (!canTransition(from, to)) return err(transitionNotAllowed(from, to));
-    this.current = { ...this.current, ...changes, status: to };
+    this.current = { ...this.current, ...changes, status: to, version: this.current.version + 1 };
     this.record(from, to, actor, reason, now);
     return ok(undefined);
   }
