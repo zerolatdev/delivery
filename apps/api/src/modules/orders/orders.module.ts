@@ -32,6 +32,7 @@ import { MerchantOrdersController } from "./infrastructure/http/merchant-orders.
 import { MyOrdersController, OrdersController } from "./infrastructure/http/orders.controller.js";
 import { DrizzleOrderRepository } from "./infrastructure/persistence/drizzle-order.repository.js";
 import { ORDERS_API, type OrdersApi } from "./orders.api.js";
+import { ok } from "../../shared-kernel/index.js";
 
 @Module({
   imports: [CatalogModule, CustomersModule, CoverageModule],
@@ -97,8 +98,8 @@ import { ORDERS_API, type OrdersApi } from "./orders.api.js";
     },
     {
       provide: ORDERS_API,
-      inject: [ORDER_REPOSITORY],
-      useFactory: (repo: OrderRepository): OrdersApi => ({
+      inject: [ORDER_REPOSITORY, OrderCommandRunner],
+      useFactory: (repo: OrderRepository, runner: OrderCommandRunner): OrdersApi => ({
         deliveryDetails: async (orderId) => {
           const order = await repo.findById(orderId as OrderId);
           if (!order) return null;
@@ -112,6 +113,14 @@ import { ORDERS_API, type OrdersApi } from "./orders.api.js";
             cashToCollect: s.pricing.total,
             dropoff: { location, reference, street, neighborhood },
           };
+        },
+        recordDispatchUpdate: async (orderId, update) => {
+          const command =
+            update.type === "courier_assigned"
+              ? ({ type: "dispatch.courier_assigned", courierId: update.courierId } as const)
+              : ({ type: "dispatch.courier_unassigned" } as const);
+          const result = await runner.run(orderId, { type: "system", id: null }, command, null, () => true);
+          return result.ok ? ok(undefined) : result;
         },
       }),
     },

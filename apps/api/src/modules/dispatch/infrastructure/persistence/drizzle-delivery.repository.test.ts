@@ -113,14 +113,15 @@ describe("DrizzleDeliveryRepository (PGlite + PostGIS)", () => {
     expect((await repo.findById(id))?.state.courierId).toBe(ana);
   });
 
-  it("un repartidor no puede tener dos entregas en curso (índice único parcial)", async () => {
+  it("un repartidor no puede tener dos entregas en curso: el índice único lo impide y se informa como concurrencia", async () => {
     const ana = uuidv7();
     const first = await stored();
     must(first.accept(ana, later(1)));
     must(await inTx(() => repo.save(first, null)));
     const second = await stored();
     must(second.accept(ana, later(2)));
-    expect(await pgError(inTx(() => repo.save(second, null)))).toMatch(/deliveries_courier_active_uq/);
+    const result = await inTx(() => repo.save(second, null));
+    expect(result.ok ? null : result.error.code).toBe("CONCURRENT_MODIFICATION");
   });
 
   it("lista las abiertas, las más antiguas primero", async () => {

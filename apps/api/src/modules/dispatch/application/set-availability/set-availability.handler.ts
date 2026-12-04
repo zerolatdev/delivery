@@ -1,9 +1,8 @@
 import type { CourierAvailabilityResponse } from "@delivery/shared";
-import { type DomainError, domainError, err, ok, type Result } from "../../../../shared-kernel/index.js";
+import { err, ok, type Result } from "../../../../shared-kernel/index.js";
+import { type HasActiveDelivery, hasActiveDelivery } from "../../domain/errors.js";
 import type { AvailabilityRepository } from "../../domain/ports/availability.repository.js";
 import type { DeliveryRepository } from "../../domain/ports/delivery.repository.js";
-
-export type HasActiveDelivery = DomainError<"HAS_ACTIVE_DELIVERY">;
 
 const view = (since: Date | null): CourierAvailabilityResponse => ({ online: since !== null, onlineSince: since?.toISOString() ?? null });
 
@@ -22,7 +21,7 @@ export class SetAvailability {
     if (online) return ok(view(await this.availability.open(courierId, now)));
     // Salir de turno con una entrega en curso dejaría el pedido sin repartidor.
     if (await this.deliveries.findActiveFor(courierId)) {
-      return err(domainError("conflict", "HAS_ACTIVE_DELIVERY", "Termina o libera tu entrega antes de salir de turno"));
+      return err(hasActiveDelivery("Termina o libera tu entrega antes de salir de turno"));
     }
     await this.availability.close(courierId, now);
     return ok(view(null));

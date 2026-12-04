@@ -1,4 +1,4 @@
-export { ORDERS_API, type OrderDeliveryDetails, type OrdersApi } from "./orders.api.js";
+export { type DispatchUpdate, ORDERS_API, type OrderDeliveryDetails, type OrdersApi } from "./orders.api.js";
 export { OrdersModule } from "./orders.module.js";
 export {
   ORDER_ACCEPTED,
