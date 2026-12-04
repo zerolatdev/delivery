@@ -88,20 +88,25 @@ export class PushDevicesService implements PersonalDataSource {
   private async sendChallenge(accountId: AccountId, device: RegisterPushDeviceRequest): Promise<RegisterPushDeviceResponse> {
     const now = Date.now();
     const db = this.executor.get();
-    const [recentForToken] = await db
-      .select({ sentAt: pushDeviceChallenges.sentAt })
-      .from(pushDeviceChallenges)
-      .where(and(eq(pushDeviceChallenges.token, device.token), gt(pushDeviceChallenges.sentAt, new Date(now - CHALLENGE_COOLDOWN_MS))))
-      .orderBy(desc(pushDeviceChallenges.sentAt))
-      .limit(1);
-    if (recentForToken) {
-      return rateLimited(recentForToken.sentAt.getTime() + CHALLENGE_COOLDOWN_MS - now);
-    }
+    // Primero la cuota propia: no depende de lo que hagan otras cuentas.
     const [{ count }] = (await db
       .select({ count: sql<number>`count(*)::int` })
       .from(pushDeviceChallenges)
       .where(and(eq(pushDeviceChallenges.accountId, accountId), gt(pushDeviceChallenges.sentAt, new Date(now - 3_600_000))))) as [{ count: number }];
     if (count >= CHALLENGES_PER_ACCOUNT_PER_HOUR) return rateLimited(3_600_000);
+
+    const [recentForToken] = await db
+      .select({ accountId: pushDeviceChallenges.accountId, sentAt: pushDeviceChallenges.sentAt })
+      .from(pushDeviceChallenges)
+      .where(and(eq(pushDeviceChallenges.token, device.token), gt(pushDeviceChallenges.sentAt, new Date(now - CHALLENGE_COOLDOWN_MS))))
+      .orderBy(desc(pushDeviceChallenges.sentAt))
+      .limit(1);
+    if (recentForToken) {
+      // Solo se informa el tiempo exacto sobre el propio código; si es de otra cuenta, un valor fijo
+      // (no revelar que alguien más está verificando ese token ni cuándo).
+      const own = recentForToken.accountId === accountId;
+      return rateLimited(own ? recentForToken.sentAt.getTime() + CHALLENGE_COOLDOWN_MS - now : CHALLENGE_COOLDOWN_MS);
+    }
 
     const code = randomBytes(32).toString("base64url");
     const values = {

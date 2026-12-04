@@ -158,7 +158,7 @@ describe("PUT/DELETE /v1/me/push-devices", () => {
 
     // Otra cuenta tampoco puede provocar otro aviso al mismo teléfono dentro del minuto.
     const otro = await register(intruso.token, { token: device.token, installationId: uuidv7() }).expect(200);
-    expect(otro.body.status).toBe("rate_limited");
+    expect(otro.body).toEqual({ status: "rate_limited", retryAfterSeconds: 60 }); // fijo: no revela el código de luis
     expect(push.sent).toHaveLength(enviados);
 
     await verify(intruso.token, { ...reinstalada, code }).expect(422);
