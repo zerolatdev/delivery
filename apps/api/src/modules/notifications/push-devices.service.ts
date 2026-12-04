@@ -1,10 +1,10 @@
 import { Injectable } from "@nestjs/common";
 import type { RegisterPushDeviceRequest } from "@delivery/shared";
-import { and, asc, eq, or, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
 import { DbExecutor } from "../../platform/db/index.js";
 import type { PersonalDataSource } from "../../platform/privacy/index.js";
 import { type AccountId, type DomainError, domainError, err, ok, type Result } from "../../shared-kernel/index.js";
-import { pushDevices } from "./schema.js";
+import { notificationLog, pushDevices } from "./schema.js";
 
 @Injectable()
 export class PushDevicesService implements PersonalDataSource {
@@ -45,9 +45,22 @@ export class PushDevicesService implements PersonalDataSource {
       .where(and(eq(pushDevices.token, token), eq(pushDevices.accountId, accountId)));
   }
 
-  /** Corre dentro de la transacción del relay (marca del inbox). */
-  async deleteAllOf(accountId: AccountId): Promise<void> {
-    await this.executor.requireTx().delete(pushDevices).where(eq(pushDevices.accountId, accountId));
+  async tokensOf(accountId: string): Promise<string[]> {
+    const rows = await this.executor.get().select({ token: pushDevices.token }).from(pushDevices).where(eq(pushDevices.accountId, accountId));
+    return rows.map((row) => row.token);
+  }
+
+  /** Tokens que el proveedor reporta como inexistentes (app desinstalada). */
+  async forget(tokens: readonly string[]): Promise<void> {
+    if (tokens.length === 0) return;
+    await this.executor.get().delete(pushDevices).where(inArray(pushDevices.token, [...tokens]));
+  }
+
+  /** Corre dentro de la transacción del relay (marca del inbox): borra tokens y desvincula el registro de avisos. */
+  async eraseAllOf(accountId: AccountId): Promise<void> {
+    const tx = this.executor.requireTx();
+    await tx.delete(pushDevices).where(eq(pushDevices.accountId, accountId));
+    await tx.update(notificationLog).set({ accountId: null }).where(eq(notificationLog.accountId, accountId));
   }
 
   async exportFor(accountId: AccountId): Promise<unknown> {
