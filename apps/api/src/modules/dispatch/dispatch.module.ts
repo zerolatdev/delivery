@@ -10,6 +10,7 @@ import { GetMyDelivery } from "./application/get-my-delivery/get-my-delivery.han
 import { ListAvailableDeliveries } from "./application/list-available-deliveries/list-available-deliveries.handler.js";
 import { OpenDelivery } from "./application/open-delivery/open-delivery.handler.js";
 import { CancelDeliveryOnOrderCancelled, OpenDeliveryOnOrderAccepted } from "./application/order-events.subscribers.js";
+import { RecordPositions } from "./application/record-positions/record-positions.handler.js";
 import { RunCourierAction } from "./application/run-courier-action/run-courier-action.handler.js";
 import { SetAvailability } from "./application/set-availability/set-availability.handler.js";
 import { DISPATCH_API, type DispatchApi } from "./dispatch.api.js";
@@ -21,6 +22,9 @@ import { CourierAvailabilityController } from "./infrastructure/http/courier-ava
 import { CourierDeliveriesController } from "./infrastructure/http/courier-deliveries.controller.js";
 import { FacadesDeliverySource } from "./infrastructure/orders/facades.delivery-source.js";
 import { OrdersApiOrderProgress } from "./infrastructure/orders/orders-api.order-progress.js";
+import { POSITION_STORE, type PositionStore } from "./domain/ports/position-store.js";
+import { CourierPositionsController } from "./infrastructure/http/courier-positions.controller.js";
+import { DrizzlePositionStore } from "./infrastructure/persistence/drizzle-position.store.js";
 import { DrizzleAvailabilityRepository } from "./infrastructure/persistence/drizzle-availability.repository.js";
 import { DrizzleDeliveryRepository } from "./infrastructure/persistence/drizzle-delivery.repository.js";
 
@@ -29,7 +33,7 @@ export const DISPATCH_SUBSCRIBERS = Symbol("DISPATCH_SUBSCRIBERS");
 
 @Module({
   imports: [OrdersModule, CatalogModule],
-  controllers: [CourierAvailabilityController, CourierDeliveriesController],
+  controllers: [CourierAvailabilityController, CourierDeliveriesController, CourierPositionsController],
   providers: [
     {
       provide: DELIVERY_REPOSITORY,
@@ -54,6 +58,12 @@ export const DISPATCH_SUBSCRIBERS = Symbol("DISPATCH_SUBSCRIBERS");
       inject: [UNIT_OF_WORK, DELIVERY_REPOSITORY, AVAILABILITY_REPOSITORY, ORDER_PROGRESS],
       useFactory: (uow: UnitOfWork, deliveries: DeliveryRepository, availability: AvailabilityRepository, orders: OrderProgress) =>
         new AcceptDelivery({ uow, deliveries, availability, orders }),
+    },
+    { provide: POSITION_STORE, inject: [DbExecutor], useFactory: (ex: DbExecutor) => new DrizzlePositionStore(ex) },
+    {
+      provide: RecordPositions,
+      inject: [DELIVERY_REPOSITORY, POSITION_STORE],
+      useFactory: (deliveries: DeliveryRepository, positions: PositionStore) => new RecordPositions(deliveries, positions),
     },
     {
       provide: RunCourierAction,

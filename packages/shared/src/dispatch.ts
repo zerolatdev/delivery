@@ -76,3 +76,27 @@ export const releaseDeliveryRequestSchema = z.object({
   note: z.string().trim().min(1).max(280).optional(),
 });
 export type ReleaseDeliveryRequest = z.infer<typeof releaseDeliveryRequestSchema>;
+
+// ── Ubicación del repartidor (D13: solo durante una entrega en curso) ───
+
+/** Una lectura del GPS del teléfono. `recordedAt` es la hora del dispositivo. */
+export const positionFixSchema = z.object({
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
+  accuracyM: z.number().nonnegative(),
+  recordedAt: z.iso.datetime({ offset: true }),
+  speedMps: z.number().nonnegative().optional(),
+  headingDeg: z.number().min(0).max(360).optional(),
+});
+export type PositionFixDto = z.infer<typeof positionFixSchema>;
+
+/** POST /v1/courier/me/positions: lote acumulado sin señal; repetirlo no duplica (clave natural). */
+export const positionBatchRequestSchema = z.object({ fixes: z.array(positionFixSchema).min(1).max(50) });
+export type PositionBatchRequest = z.infer<typeof positionBatchRequestSchema>;
+
+/** Cuántas se guardaron y cuántas se descartaron por calidad (la app no necesita reenviarlas). */
+export const positionBatchResponseSchema = z.object({
+  accepted: z.int().nonnegative(),
+  rejected: z.object({ inaccurate: z.int().nonnegative(), clockAhead: z.int().nonnegative() }),
+});
+export type PositionBatchResponse = z.infer<typeof positionBatchResponseSchema>;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { availableDeliverySchema, courierAvailabilityResponseSchema, releaseDeliveryRequestSchema } from "./dispatch";
+import { availableDeliverySchema, courierAvailabilityResponseSchema, positionBatchRequestSchema, releaseDeliveryRequestSchema } from "./dispatch";
 
 const delivery = {
   id: "0193a6f4-6b1e-7c2d-9e3f-1a2b3c4d5e6f",
@@ -34,5 +34,13 @@ describe("contratos de dispatch", () => {
     expect(releaseDeliveryRequestSchema.safeParse({ reasonCode: "EMERGENCY" }).success).toBe(true);
     expect(releaseDeliveryRequestSchema.safeParse({ reasonCode: "CANSADO" }).success).toBe(false);
     expect(releaseDeliveryRequestSchema.safeParse({ reasonCode: "OTHER", note: "  " }).success).toBe(false);
+  });
+
+  it("un lote de posiciones lleva de 1 a 50 lecturas con coordenadas válidas", () => {
+    const fix = { lat: -4.8686, lng: -79.1325, accuracyM: 12, recordedAt: "2026-12-04T15:00:00.000Z" };
+    expect(positionBatchRequestSchema.safeParse({ fixes: [fix] }).success).toBe(true);
+    expect(positionBatchRequestSchema.safeParse({ fixes: [] }).success).toBe(false);
+    expect(positionBatchRequestSchema.safeParse({ fixes: Array(51).fill(fix) }).success).toBe(false);
+    expect(positionBatchRequestSchema.safeParse({ fixes: [{ ...fix, lat: 91 }] }).success).toBe(false);
   });
 });
