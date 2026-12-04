@@ -9,9 +9,10 @@ export const expoPushTokenSchema = z.string().max(200).regex(/^Expo(nent)?PushTo
 
 /**
  * PUT /v1/me/push-devices: idempotente por token. `installationId` es un UUID que la app genera una vez
- * por instalación y guarda en el almacenamiento seguro. Si otra cuenta inicia sesión en el mismo
- * teléfono, el token pasa a esa cuenta solo si trae el mismo `installationId`; si no, 409
- * `PUSH_DEVICE_TAKEN` (conocer el token no basta para quedarse con los avisos de otro dispositivo).
+ * por instalación y guarda en el almacenamiento seguro. Si el token ya es de otra cuenta y llega con
+ * otro `installationId` (p. ej. reinstalación en iOS con el mismo token de APNs), no se transfiere: el
+ * servidor envía a ese token un aviso con un código y responde `verification_sent`. Solo el teléfono
+ * que tiene el token recibe el código; la app lo devuelve en POST /v1/me/push-devices/verification.
  */
 export const registerPushDeviceRequestSchema = z.object({
   token: expoPushTokenSchema,
@@ -19,3 +20,17 @@ export const registerPushDeviceRequestSchema = z.object({
   installationId: z.uuid(),
 });
 export type RegisterPushDeviceRequest = z.infer<typeof registerPushDeviceRequestSchema>;
+
+export const registerPushDeviceResponseSchema = z.object({ status: z.enum(["registered", "verification_sent"]) });
+export type RegisterPushDeviceResponse = z.infer<typeof registerPushDeviceResponseSchema>;
+
+/** `data.type` del aviso que lleva el código. La app no lo muestra: lo devuelve sola. */
+export const PUSH_DEVICE_CHALLENGE_TYPE = "push_device_challenge";
+
+/** POST /v1/me/push-devices/verification: prueba de que esta instalación tiene el token. */
+export const verifyPushDeviceRequestSchema = z.object({
+  token: expoPushTokenSchema,
+  installationId: z.uuid(),
+  code: z.string().min(16).max(100),
+});
+export type VerifyPushDeviceRequest = z.infer<typeof verifyPushDeviceRequestSchema>;

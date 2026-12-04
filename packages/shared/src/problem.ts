@@ -37,7 +37,7 @@ export const errorCodeSchema = z.enum([
   "CHECKOUT_INVALID",
   "PRICE_CHANGED",
   // Notificaciones
-  "PUSH_DEVICE_TAKEN",
+  "PUSH_DEVICE_CHALLENGE_INVALID",
 ]);
 
 export type ErrorCode = z.infer<typeof errorCodeSchema>;
