@@ -76,12 +76,14 @@ describe("acciones del repartidor: retiro, entrega, fallo y liberar", () => {
     await closeDb();
   });
 
-  it("ciclo completo; retirar antes de que esté listo o cobrar otro monto no cambia nada", async () => {
-    const { orderId, totalCents, deliveryId, courier } = await assigned();
+  it("puede retirar aunque el comercio olvide marcar «listo»", async () => {
+    const { orderId, deliveryId, courier } = await assigned();
+    await act(courier, deliveryId, "pickup").expect(200);
+    expect(await statusOf(orderId, deliveryId)).toEqual({ order: "PICKED_UP", delivery: "PICKED_UP" });
+  });
 
-    // El comercio aún no marcó listo: orders lo rechaza y la entrega tampoco avanza (misma transacción).
-    expect((await act(courier, deliveryId, "pickup").expect(409)).body.code).toBe("ORDER_TRANSITION_NOT_ALLOWED");
-    expect(await statusOf(orderId, deliveryId)).toEqual({ order: "ACCEPTED", delivery: "ASSIGNED" });
+  it("ciclo completo; cobrar otro monto no cambia nada", async () => {
+    const { orderId, totalCents, deliveryId, courier } = await assigned();
 
     await market.merchantAction(orderId, "ready");
     const picked = await act(courier, deliveryId, "pickup").expect(200);

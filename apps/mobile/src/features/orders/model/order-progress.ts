@@ -53,10 +53,10 @@ export interface OrderProgress {
 
 export function orderProgress(order: Pick<OrderDto, "status" | "timeline">): OrderProgress {
   const reachedAt = (status: OrderStatus) => order.timeline.find((e) => e.toStatus === status)?.occurredAt ?? null;
-  const steps = STEPS.map(({ status, label }) => {
-    const at = reachedAt(status);
-    return { label, at, done: at !== null };
-  });
+  const times = STEPS.map(({ status }) => reachedAt(status));
+  // Un paso puede saltarse (retirado sin que el comercio marcara «listo»): cuenta como hecho si hay uno posterior.
+  const lastReached = times.findLastIndex((at) => at !== null);
+  const steps = STEPS.map(({ label }, i) => ({ label, at: times[i] ?? null, done: i <= lastReached }));
   const closed = order.status === "REJECTED" || order.status === "CANCELLED" || order.status === "DELIVERY_FAILED";
   const last = [...order.timeline].reverse().find((e) => e.toStatus === order.status);
   const reasonCode = closed ? last?.reasonCode : null;

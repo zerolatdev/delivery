@@ -22,6 +22,12 @@ describe("orderProgress", () => {
     expect([p.headline, p.closed, p.reason]).toEqual(["orders.headline.accepted", false, null]);
   });
 
+  it("retirado sin marcar «listo»: el paso saltado cuenta como hecho, sin hora", () => {
+    const p = orderProgress({ status: "PICKED_UP", timeline: [ev(1, "PLACED"), ev(2, "ACCEPTED"), ev(3, "PICKED_UP")] });
+    expect(p.steps.map((s) => s.done)).toEqual([true, true, true, true, false]);
+    expect(p.steps[2]?.at).toBeNull();
+  });
+
   it("rechazado: cerrado y con el motivo del comercio", () => {
     const p = orderProgress({ status: "REJECTED", timeline: [ev(1, "PLACED"), ev(2, "REJECTED", { actorType: "merchant", reasonCode: "OUT_OF_STOCK" })] });
     expect([p.headline, p.closed, p.reason]).toEqual(["orders.headline.rejected", true, "orders.reason.outOfStock"]);

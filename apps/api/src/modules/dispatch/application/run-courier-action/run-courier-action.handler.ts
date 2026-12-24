@@ -15,7 +15,7 @@ export type CourierAction =
 
 /**
  * Acciones del repartidor sobre su entrega (D3): la transición de dispatch y la del pedido van en la
- * misma transacción; si orders la rechaza (p. ej. el comercio no marcó listo, efectivo distinto del
+ * misma transacción; si orders la rechaza (p. ej. ya se canceló, efectivo distinto del
  * total), no cambia nada. Devuelve la entrega en curso que le queda al repartidor (null al terminar).
  */
 export class RunCourierAction {
