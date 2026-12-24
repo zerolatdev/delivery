@@ -68,6 +68,17 @@ describe("createHttpClient", () => {
     expect(error.body).toEqual({ value: 2 });
   });
 
+  it("corta por timeout si la respuesta empieza pero el cuerpo nunca termina", async () => {
+    const http = clientWith(async () => ({ ok: true, status: 200, text: () => new Promise<string>(() => {}) }) as Response);
+    const error = await errorOf(http.request("/x", { schema, timeoutMs: 20 }));
+    expect(error.kind).toBe("timeout");
+  });
+
+  it("marca como network un corte a mitad del cuerpo", async () => {
+    const http = clientWith(async () => ({ ok: true, status: 200, text: () => Promise.reject(new TypeError("stream")) }) as unknown as Response);
+    expect((await errorOf(http.request("/x", { schema }))).kind).toBe("network");
+  });
+
   it("marca como network un fallo de fetch", async () => {
     const http = clientWith(async () => {
       throw new TypeError("Network request failed");
