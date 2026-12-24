@@ -15,33 +15,54 @@ describe("mapSignInError", () => {
   });
 });
 
+/** Sesión guardada en el teléfono que vence en `expiresIn` segundos. */
+function storedSession(expiresIn = 3600) {
+  const stored = new Map<string, string>();
+  const save = (seconds: number) =>
+    stored.set(
+      "sb-x-auth-token",
+      JSON.stringify({
+        access_token: "at",
+        refresh_token: "rt",
+        token_type: "bearer",
+        expires_in: 3600,
+        expires_at: Math.floor(Date.now() / 1000) + seconds,
+        user: { id: ACCOUNT_ID, email: "ana@example.com", aud: "authenticated", app_metadata: {}, user_metadata: {}, created_at: "" },
+      }),
+    );
+  save(expiresIn);
+  const storage = {
+    getItem: async (k: string) => stored.get(k) ?? null,
+    setItem: async (k: string, v: string) => void stored.set(k, v),
+    removeItem: async (k: string) => void stored.delete(k),
+  };
+  return { save, session: new SupabaseAuthSession({ url: "https://x.supabase.co", publishableKey: "k" }, storage) };
+}
+const ACCOUNT_ID = "0195f0a0-0000-7000-8000-000000000001";
+
 describe("SupabaseAuthSession.completeFromUrl", () => {
   it("con sesión abierta no usa el enlace (no cambia a otra cuenta)", async () => {
-    const now = Math.floor(Date.now() / 1000);
-    const stored = new Map([
-      [
-        "sb-x-auth-token",
-        JSON.stringify({
-          access_token: "at",
-          refresh_token: "rt",
-          token_type: "bearer",
-          expires_in: 3600,
-          expires_at: now + 3600,
-          user: { id: "0195f0a0-0000-7000-8000-000000000001", email: "ana@example.com", aud: "authenticated", app_metadata: {}, user_metadata: {}, created_at: "" },
-        }),
-      ],
-    ]);
-    const storage = {
-      getItem: async (k: string) => stored.get(k) ?? null,
-      setItem: async (k: string, v: string) => void stored.set(k, v),
-      removeItem: async (k: string) => void stored.delete(k),
-    };
     const fetchSpy = vi.spyOn(globalThis, "fetch");
-    const session = new SupabaseAuthSession({ url: "https://x.supabase.co", publishableKey: "k" }, storage);
+    const { session } = storedSession();
 
     expect(await session.completeFromUrl("appdelivery://auth-callback?token_hash=th&type=email")).toBe("session_exists");
     expect(await session.currentEmail()).toBe("ana@example.com");
     expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
+  });
+});
+
+describe("SupabaseAuthSession.currentAccountId", () => {
+  it("sin señal y con el token vencido sigue sabiendo de quién es la sesión, hasta cerrarla", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockRejectedValue(new TypeError("Failed to fetch"));
+    const { session, save } = storedSession();
+    expect(await session.currentAccountId()).toBe(ACCOUNT_ID);
+
+    save(-60);
+    expect(await session.currentAccountId()).toBe(ACCOUNT_ID);
+    save(3600);
+    await session.signOut();
+    expect(await session.currentAccountId()).toBeNull();
     fetchSpy.mockRestore();
   });
 });
