@@ -24,6 +24,11 @@ export interface AuthSession {
   completeFromUrl(url: string): Promise<CallbackResult>;
   /** Correo de la cuenta con sesión, para que la persona vea a qué cuenta entró. */
   currentEmail(): Promise<string | null>;
+  /**
+   * Id de la cuenta con sesión, o null. No depende de la red: sin señal y con el token vencido
+   * sigue respondiendo (la cola offline lo necesita).
+   */
+  currentAccountId(): Promise<string | null>;
   /** Fija la contraseña de la cuenta con sesión; sale de `password_required`. */
   setPassword(password: string): Promise<SetPasswordResult>;
   /** Cierra la sesión local aunque no haya red. */

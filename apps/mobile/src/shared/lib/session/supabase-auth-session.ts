@@ -15,12 +15,17 @@ export class SupabaseAuthSession implements AuthSession {
   private readonly client: SupabaseClient;
   /** En memoria: si la app se cierra antes, la persona usa "¿Olvidaste tu contraseña?". */
   private passwordRequired = false;
+  private accountId: string | null = null;
   private readonly listeners = new Set<() => void>();
 
   constructor(config: SupabaseConfig, storage: KeyValueStorage) {
     this.client = createClient(config.url, config.publishableKey, {
       // PKCE: los enlaces de correo traen un código de un solo uso, nunca tokens de sesión.
       auth: { storage, flowType: "pkce", autoRefreshToken: true, persistSession: true, detectSessionInUrl: false },
+    });
+    this.client.auth.onAuthStateChange((event, session) => {
+      if (session) this.accountId = session.user.id;
+      else if (event === "SIGNED_OUT") this.accountId = null;
     });
   }
 
@@ -63,6 +68,13 @@ export class SupabaseAuthSession implements AuthSession {
   async currentEmail(): Promise<string | null> {
     const { data } = await this.client.auth.getSession();
     return data.session?.user.email ?? null;
+  }
+
+  async currentAccountId(): Promise<string | null> {
+    // getSession() responde null si el token venció y no hay red para renovarlo.
+    if (this.accountId) return this.accountId;
+    const { data } = await this.client.auth.getSession();
+    return data.session?.user.id ?? null;
   }
 
   async setPassword(password: string): Promise<SetPasswordResult> {

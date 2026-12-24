@@ -7,6 +7,8 @@ import { View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { useNavigationState } from "@/features/account";
 import { ConnectionBanner } from "@/features/connection-status";
+import { onForeground } from "@/shared/lib/on-foreground";
+import { connectOutbox } from "@/shared/lib/outbox/connect-outbox";
 import { connectFocusManager } from "@/shared/lib/query/focus-manager";
 import { connectOnlineManager } from "@/shared/lib/query/online-manager";
 import { createQueryClient } from "@/shared/lib/query/query-client";
@@ -17,19 +19,21 @@ import { connectSessionToForeground } from "@/shared/lib/session/connect-foregro
 void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const [services] = useState(createAppServices);
+  const [services] = useState(() => createAppServices());
   const [queryClient] = useState(createQueryClient);
 
   useEffect(() => {
     const disconnectOnline = connectOnlineManager(services.network);
     const disconnectFocus = connectFocusManager();
     const disconnectSession = connectSessionToForeground(services.session);
+    const disconnectOutbox = connectOutbox(services.outbox, { network: services.network, session: services.session, onForeground });
     return () => {
       disconnectOnline();
       disconnectFocus();
       disconnectSession();
+      disconnectOutbox();
     };
-  }, [services.network, services.session]);
+  }, [services.network, services.outbox, services.session]);
 
   return (
     <SafeAreaProvider>

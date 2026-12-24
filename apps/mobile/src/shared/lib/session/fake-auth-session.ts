@@ -36,6 +36,12 @@ export class FakeAuthSession implements AuthSession {
     return this.token ? this.email : null;
   }
 
+  accountId = "a1";
+
+  async currentAccountId(): Promise<string | null> {
+    return this.token ? this.accountId : null;
+  }
+
   async setPassword(): Promise<SetPasswordResult> {
     this.passwordRequired = false;
     this.set(this.token);
