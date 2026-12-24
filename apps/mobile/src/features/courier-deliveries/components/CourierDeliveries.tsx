@@ -4,9 +4,19 @@ import { Button, Notice, spacing, Text } from "@/shared/ui";
 import { useAvailableDeliveries, useDismissLost, useMyDelivery } from "../api/deliveries";
 import { ActiveDeliveryCard } from "./ActiveDeliveryCard";
 import { AvailableDeliveryCard } from "./AvailableDeliveryCard";
+import { QueueStatus } from "./QueueStatus";
 
 /** Trabajo del repartidor en turno: su entrega en curso o, si no tiene, las que puede tomar. */
 export function CourierDeliveries() {
+  return (
+    <View style={styles.gap}>
+      <QueueStatus />
+      <CurrentWork />
+    </View>
+  );
+}
+
+function CurrentWork() {
   const mine = useMyDelivery();
   const dismissLost = useDismissLost();
 

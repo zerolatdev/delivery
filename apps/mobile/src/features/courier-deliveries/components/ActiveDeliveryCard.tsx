@@ -4,17 +4,29 @@ import { StyleSheet, View } from "react-native";
 import { formatMoney } from "@/features/catalog";
 import { t } from "@/shared/lib/i18n/t";
 import { openDirections } from "@/shared/lib/open-directions";
+import { useOutboxEntries } from "@/shared/lib/outbox/use-outbox-entries";
 import { Button, Card, ReasonDialog, spacing, StatusPill, Text } from "@/shared/ui";
 import { useOnlineAction } from "../api/deliveries";
 import { deliveryErrorMessage } from "../model/delivery-error";
+import { deliveryStep } from "../model/delivery-step";
+import { DeliveryActions } from "./DeliveryActions";
 
-/** Entrega en curso (mockup «Repartidor-Entrega»): a dónde ir, cuánto cobrar y, antes del retiro, liberarla. */
+/** Entrega en curso (mockup «Repartidor-Entrega»): a dónde ir, cuánto cobrar y qué hacer ahora. Funciona sin señal. */
 export function ActiveDeliveryCard({ delivery: d }: { delivery: ActiveDelivery }) {
   const [releasing, setReleasing] = useState(false);
   const release = useOnlineAction(d.id);
-  const pickedUp = d.status === "PICKED_UP";
+  const { phase, unsent, blocked } = deliveryStep(d, useOutboxEntries());
+  const pickedUp = phase !== "pickup";
   const address = [d.dropoff.neighborhood, d.dropoff.street].filter(Boolean).join(" · ");
 
+  if (phase === "closed") {
+    return (
+      <Card>
+        <Text variant="label">{t("courier.steps.closedTitle")}</Text>
+        <Text tone="muted">{t("courier.steps.closedBody")}</Text>
+      </Card>
+    );
+  }
   return (
     <View style={styles.gap}>
       <View style={styles.row}>
@@ -38,7 +50,8 @@ export function ActiveDeliveryCard({ delivery: d }: { delivery: ActiveDelivery }
         <Text style={styles.flex}>{t("courier.delivery.collect")}</Text>
         <Text variant="title">{formatMoney(d.cashToCollect.cents)}</Text>
       </Card>
-      {!pickedUp && <Button label={t("courier.release.open")} variant="secondary" onPress={() => setReleasing(true)} />}
+      {!blocked && <DeliveryActions delivery={d} phase={phase} />}
+      {!pickedUp && !unsent && <Button label={t("courier.release.open")} variant="secondary" onPress={() => setReleasing(true)} />}
       <ReasonDialog
         visible={releasing}
         title={t("courier.release.title")}
