@@ -4,12 +4,12 @@ import { withRetry } from "@/shared/api-client/retry";
 import { useAppServices } from "@/shared/lib/services";
 
 const PATH = "/v1/courier/me/availability";
-const KEY = ["courier", "availability"] as const;
+export const AVAILABILITY_QUERY_KEY = ["courier", "availability"] as const;
 
 export function useAvailability() {
   const { http } = useAppServices();
   return useQuery({
-    queryKey: KEY,
+    queryKey: AVAILABILITY_QUERY_KEY,
     queryFn: ({ signal }) => http.request(PATH, { schema: courierAvailabilityResponseSchema, auth: true, signal }),
   });
 }
@@ -24,8 +24,8 @@ export function useSetAvailability() {
     mutationFn: (body: SetCourierAvailabilityRequest) =>
       withRetry(() => http.request(PATH, { method: "PUT", body, schema: courierAvailabilityResponseSchema, auth: true })),
     onSuccess: async (availability) => {
-      await queryClient.cancelQueries({ queryKey: KEY });
-      queryClient.setQueryData(KEY, availability);
+      await queryClient.cancelQueries({ queryKey: AVAILABILITY_QUERY_KEY });
+      queryClient.setQueryData(AVAILABILITY_QUERY_KEY, availability);
     },
   });
 }
