@@ -51,14 +51,22 @@ export function createHttpClient(deps: HttpClientDeps): HttpClient {
       const forwardAbort = () => controller.abort();
       options.signal?.addEventListener("abort", forwardAbort);
 
-      let response: Response;
-      try {
-        response = await deps.fetch(`${deps.baseUrl}${path}`, {
+      // El timeout cubre también el cuerpo: con señal débil pueden llegar las cabeceras y nunca el resto.
+      const aborted = new Promise<never>((_, reject) => {
+        controller.signal.addEventListener("abort", () => reject(new Error("aborted")));
+      });
+      const exchange = async () => {
+        const response = await deps.fetch(`${deps.baseUrl}${path}`, {
           method: options.method ?? "GET",
           headers,
           body: options.body === undefined ? undefined : JSON.stringify(options.body),
           signal: controller.signal,
         });
+        return { response, text: await response.text() };
+      };
+      let result: Awaited<ReturnType<typeof exchange>>;
+      try {
+        result = await Promise.race([exchange(), aborted]);
       } catch (error) {
         if (timedOut) throw new ApiError("timeout", null, `Sin respuesta de ${path}`);
         if (options.signal?.aborted) throw error;
@@ -68,7 +76,8 @@ export function createHttpClient(deps: HttpClientDeps): HttpClient {
         options.signal?.removeEventListener("abort", forwardAbort);
       }
 
-      const body = parseJson(await response.text());
+      const { response, text } = result;
+      const body = parseJson(text);
       if (!response.ok) {
         if (response.status === 401 && options.auth) await deps.onUnauthorized?.();
         throw new ApiError("http", response.status, `${path} respondió ${response.status}`, body);
