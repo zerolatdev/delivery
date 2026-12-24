@@ -1,9 +1,12 @@
-import { type CancelOrderRequest, IDEMPOTENCY_KEY_HEADER, type OrderDto, orderListResponseSchema, orderResponseSchema } from "@delivery/shared";
+import { type CancelOrderRequest, IDEMPOTENCY_KEY_HEADER, type OrderDto, orderListResponseSchema, orderResponseSchema, orderTrackingResponseSchema } from "@delivery/shared";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { withRetry } from "@/shared/api-client/retry";
 import { useAppServices } from "@/shared/lib/services";
 
 const ACTIVE_POLL_MS = 15_000;
+const TRACKING_POLL_MS = 10_000;
+/** Hay entrega que seguir desde que el comercio acepta hasta que se cierra. */
+const TRACKABLE = new Set<OrderDto["status"]>(["ACCEPTED", "READY_FOR_PICKUP", "PICKED_UP"]);
 const CLOSED = new Set<OrderDto["status"]>(["DELIVERED", "DELIVERY_FAILED", "REJECTED", "CANCELLED"]);
 export const orderQueryKey = (id: string) => ["orders", id] as const;
 
@@ -14,6 +17,17 @@ export function useOrder(id: string) {
     queryKey: orderQueryKey(id),
     queryFn: async ({ signal }) => (await http.request(`/v1/orders/${id}`, { schema: orderResponseSchema, auth: true, signal })).order,
     refetchInterval: (query) => (query.state.data && CLOSED.has(query.state.data.status) ? false : ACTIVE_POLL_MS),
+  });
+}
+
+/** Repartidor del pedido: cada 10 s y solo con la pantalla enfocada (batería y datos). */
+export function useOrderTracking(id: string, status: OrderDto["status"], focused: boolean) {
+  const { http } = useAppServices();
+  return useQuery({
+    queryKey: [...orderQueryKey(id), "tracking"],
+    enabled: focused && TRACKABLE.has(status),
+    refetchInterval: TRACKING_POLL_MS,
+    queryFn: ({ signal }) => http.request(`/v1/orders/${id}/tracking`, { schema: orderTrackingResponseSchema, auth: true, signal }),
   });
 }
 

@@ -8,17 +8,20 @@ import { newIdempotencyKey } from "@/shared/lib/idempotency";
 import { Button, Card, Chip, colors, Notice, radius, spacing, StatusPill, type StatusTone, Text } from "@/shared/ui";
 import { useCancelOrder, useOrder } from "../api/orders";
 import { clockTime, orderProgress } from "../model/order-progress";
+import { CourierTracking } from "./CourierTracking";
 
 const CANCEL_REASONS: readonly CancelOrderRequest["reasonCode"][] = ["CHANGED_MIND", "ORDERED_BY_MISTAKE", "TAKING_TOO_LONG", "OTHER"];
 
 export interface OrderTrackingProps {
   orderId: string;
+  /** La pantalla está a la vista: solo entonces se consulta al repartidor. */
+  focused: boolean;
   /** «Ver el menú de nuevo» tras un rechazo o cancelación. */
   onOpenStore: (storeId: string) => void;
 }
 
-/** Seguimiento del pedido para el cliente (mockup «Cliente-Seguimiento», sin repartidor ni mapa: llegan con dispatch). */
-export function OrderTracking({ orderId, onOpenStore }: OrderTrackingProps) {
+/** Seguimiento del pedido para el cliente (mockup «Cliente-Seguimiento»). */
+export function OrderTracking({ orderId, focused, onOpenStore }: OrderTrackingProps) {
   const order = useOrder(orderId);
   const [cancelling, setCancelling] = useState(false);
 
@@ -49,6 +52,8 @@ export function OrderTracking({ orderId, onOpenStore }: OrderTrackingProps) {
         )}
         {o.status === "ACCEPTED" && o.estimatedReadyAt && <Text tone="muted">{t("orders.readyAround", { time: clockTime(o.estimatedReadyAt) })}</Text>}
       </View>
+
+      {!progress.closed && o.status !== "DELIVERED" && <CourierTracking order={o} focused={focused} />}
 
       {progress.closed ? (
         <Card>
