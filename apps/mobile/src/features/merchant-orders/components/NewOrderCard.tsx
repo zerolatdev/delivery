@@ -1,9 +1,9 @@
 import type { RejectOrderRequest } from "@delivery/shared";
 import { useState } from "react";
-import { ActivityIndicator, Modal, StyleSheet, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { formatMoney } from "@/features/catalog";
 import { t } from "@/shared/lib/i18n/t";
-import { Button, Card, Chip, colors, Notice, spacing, StatusPill, Text } from "@/shared/ui";
+import { Button, Card, Chip, Notice, ReasonDialog, spacing, StatusPill, Text } from "@/shared/ui";
 import { useMerchantOrder } from "../api/merchant-orders";
 import { countdown, PREP_OPTIONS } from "../model/timing";
 import { useNow, useOrderActions } from "./use-order-actions";
@@ -61,24 +61,16 @@ export function NewOrderCard({ orderId }: { orderId: string }) {
       </View>
       <Text tone="muted">{t("merchant.orders.timeoutHint")}</Text>
 
-      <Modal visible={rejecting} transparent animationType="fade" onRequestClose={() => setRejecting(false)}>
-        <View style={styles.backdrop}>
-          <View accessibilityViewIsModal style={styles.dialog}>
-            <Text variant="title">{t("merchant.orders.rejectTitle")}</Text>
-            <Text tone="muted">{t("merchant.orders.rejectBody")}</Text>
-            {REJECT_REASONS.map((r) => (
-              <Button
-                key={r}
-                label={t(`merchant.orders.rejectReason.${r}`)}
-                variant="secondary"
-                loading={action.isPending}
-                onPress={() => run({ kind: "reject", body: { reasonCode: r } })}
-              />
-            ))}
-            <Button label={t("common.cancel")} variant="secondary" onPress={() => setRejecting(false)} />
-          </View>
-        </View>
-      </Modal>
+      <ReasonDialog
+        visible={rejecting}
+        title={t("merchant.orders.rejectTitle")}
+        body={t("merchant.orders.rejectBody")}
+        reasons={REJECT_REASONS.map((r) => ({ value: r, label: t(`merchant.orders.rejectReason.${r}`) }))}
+        loading={action.isPending}
+        closeLabel={t("common.cancel")}
+        onSelect={(reasonCode) => run({ kind: "reject", body: { reasonCode } })}
+        onClose={() => setRejecting(false)}
+      />
     </Card>
   );
 }
@@ -86,6 +78,4 @@ export function NewOrderCard({ orderId }: { orderId: string }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  backdrop: { flex: 1, justifyContent: "center", padding: spacing.lg, backgroundColor: "rgba(0,0,0,0.4)" },
-  dialog: { gap: spacing.sm, padding: spacing.lg, borderRadius: 16, backgroundColor: colors.background },
 });
