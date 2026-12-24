@@ -16,7 +16,7 @@ import { type Assignment, nextAssignment } from "../model/assignment";
 const AVAILABLE_POLL_MS = 10_000; // el primero que acepta gana: conviene verla pronto
 const MINE_POLL_MS = 15_000;
 const AVAILABLE_KEY = ["courier", "available"] as const;
-const MINE_KEY = ["courier", "delivery"] as const;
+export const MY_DELIVERY_QUERY_KEY = ["courier", "delivery"] as const;
 
 /** Entregas abiertas que puede tomar un repartidor en turno sin entrega en curso. */
 export function useAvailableDeliveries() {
@@ -34,29 +34,29 @@ export function useMyDelivery() {
   const { http } = useAppServices();
   const queryClient = useQueryClient();
   return useQuery({
-    queryKey: MINE_KEY,
+    queryKey: MY_DELIVERY_QUERY_KEY,
     refetchInterval: MINE_POLL_MS,
     queryFn: async ({ signal }) => {
       const { delivery } = await http.request("/v1/courier/me/delivery", { schema: courierDeliveryResponseSchema, auth: true, signal });
-      return nextAssignment(queryClient.getQueryData<Assignment>(MINE_KEY), delivery);
+      return nextAssignment(queryClient.getQueryData<Assignment>(MY_DELIVERY_QUERY_KEY), delivery);
     },
   });
 }
 
 /** Guarda la entrega que devolvió una acción propia; frena la consulta en vuelo para que no la pise. */
 export async function storeMyDelivery(queryClient: QueryClient, delivery: ActiveDelivery | null): Promise<void> {
-  await queryClient.cancelQueries({ queryKey: MINE_KEY });
-  queryClient.setQueryData<Assignment>(MINE_KEY, { delivery, lost: false });
+  await queryClient.cancelQueries({ queryKey: MY_DELIVERY_QUERY_KEY });
+  queryClient.setQueryData<Assignment>(MY_DELIVERY_QUERY_KEY, { delivery, lost: false });
 }
 
 /** Marca que el repartidor está cerrando su entrega (o que ya no, si el servidor lo rechazó). */
 export function setClosing(queryClient: QueryClient, closing: boolean): void {
-  queryClient.setQueryData<Assignment>(MINE_KEY, (a) => a && { ...a, closing });
+  queryClient.setQueryData<Assignment>(MY_DELIVERY_QUERY_KEY, (a) => a && { ...a, closing });
 }
 
 export function useDismissLost() {
   const queryClient = useQueryClient();
-  return () => queryClient.setQueryData<Assignment>(MINE_KEY, (a) => a && { ...a, lost: false });
+  return () => queryClient.setQueryData<Assignment>(MY_DELIVERY_QUERY_KEY, (a) => a && { ...a, lost: false });
 }
 
 type OnlineAction = { kind: "accept"; body?: undefined } | { kind: "release"; body: ReleaseDeliveryRequest };

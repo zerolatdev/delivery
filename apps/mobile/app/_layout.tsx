@@ -5,23 +5,33 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { useNavigationState } from "@/features/account";
+import { ME_QUERY_KEY, useNavigationState } from "@/features/account";
 import { ConnectionBanner } from "@/features/connection-status";
-import { courierOutboxHandlers } from "@/features/courier-deliveries";
+import { AVAILABILITY_QUERY_KEY } from "@/features/courier-availability";
+import { courierOutboxHandlers, MY_DELIVERY_QUERY_KEY } from "@/features/courier-deliveries";
 import { onForeground } from "@/shared/lib/on-foreground";
 import { connectOutbox } from "@/shared/lib/outbox/connect-outbox";
 import { connectFocusManager } from "@/shared/lib/query/focus-manager";
+import { createOfflineCache } from "@/shared/lib/query/offline-cache";
 import { connectOnlineManager } from "@/shared/lib/query/online-manager";
 import { createQueryClient } from "@/shared/lib/query/query-client";
+import { createExpoLargeSecureStore } from "@/shared/lib/secure-storage/expo-large-secure-store";
 import { AppServicesProvider, createAppServices } from "@/shared/lib/services";
 import { connectSessionToForeground } from "@/shared/lib/session/connect-foreground";
 
 // El splash queda hasta saber a qué grupo de rutas entrar (sin parpadeo de la bienvenida).
 void SplashScreen.preventAutoHideAsync();
 
+// Lo mínimo para que un repartidor siga con su entrega si reabre la app sin señal.
+const OFFLINE_KEYS = [ME_QUERY_KEY, AVAILABILITY_QUERY_KEY, MY_DELIVERY_QUERY_KEY];
+
 export default function RootLayout() {
   const [queryClient] = useState(createQueryClient);
   const [services] = useState(() => createAppServices({ outboxHandlers: (http) => courierOutboxHandlers(http, queryClient) }));
+  const [offlineCache] = useState(() =>
+    createOfflineCache({ queryClient, storage: createExpoLargeSecureStore(), session: services.session, keys: OFFLINE_KEYS }),
+  );
+  const [restored, setRestored] = useState(false);
 
   useEffect(() => {
     const disconnectOnline = connectOnlineManager(services.network);
@@ -36,6 +46,12 @@ export default function RootLayout() {
     };
   }, [services.network, services.outbox, services.session]);
 
+  // El splash sigue visible: así la primera pantalla ya sale con los datos guardados.
+  useEffect(() => {
+    void offlineCache.restore().then(() => setRestored(true));
+    return offlineCache.connect();
+  }, [offlineCache]);
+
   return (
     <SafeAreaProvider>
       <AppServicesProvider services={services}>
@@ -43,7 +59,7 @@ export default function RootLayout() {
           <StatusBar style="auto" />
           <View style={{ flex: 1 }}>
             <ConnectionBanner />
-            <RootNavigator />
+            {restored && <RootNavigator />}
           </View>
         </QueryClientProvider>
       </AppServicesProvider>
