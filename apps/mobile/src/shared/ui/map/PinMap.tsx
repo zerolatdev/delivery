@@ -26,7 +26,7 @@ const region = (c: LatLng): Region => ({ latitude: c.lat, longitude: c.lng, lati
 
 /**
  * Mapa con un pin fijo en el centro: se mueve el mapa, no el pin (más fácil con un dedo).
- * Única puerta a react-native-maps; cambiar de proveedor toca solo este archivo.
+ * Solo esta carpeta importa react-native-maps: cambiar de proveedor no toca las features.
  */
 export function PinMap({ initialCenter, recenterTo, onCenterChange, areas = [] }: PinMapProps) {
   const map = useRef<MapView>(null);

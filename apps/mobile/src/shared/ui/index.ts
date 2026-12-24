@@ -10,4 +10,5 @@ export { StatusPill, type StatusTone } from "./StatusPill";
 export { Text, type TextProps } from "./Text";
 export { TextField, type TextFieldProps } from "./TextField";
 export { colors, radius, spacing, typography } from "./tokens";
+export { type MapMarker, MarkersMap } from "./map/MarkersMap";
 export { type LatLng, PinMap, type PinMapProps } from "./map/PinMap";
