@@ -10,12 +10,15 @@ export interface GeoFix {
 }
 
 /**
- * Ubicación en primer plano (cliente y comercio). La pide solo la pantalla que la necesita y
+ * Ubicación en primer plano. La pide solo la pantalla que la necesita y
  * nunca bloquea el flujo: sin permiso o sin señal, la persona mueve el pin a mano.
  */
 export interface LocationProvider {
   foregroundPermission(): Promise<LocationPermission>;
   requestForeground(): Promise<LocationPermission>;
-  /** Lectura reciente o actual; null si no hay permiso, falla o tarda más de `timeoutMs`. */
-  currentFix(opts?: { maxAgeMs?: number; timeoutMs?: number }): Promise<GeoFix | null>;
+  /**
+   * Lectura reciente o actual; null si no hay permiso, falla o tarda más de `timeoutMs`.
+   * `precise`: siempre una lectura nueva del GPS (seguimiento); gasta más batería.
+   */
+  currentFix(opts?: { maxAgeMs?: number; timeoutMs?: number; precise?: boolean }): Promise<GeoFix | null>;
 }

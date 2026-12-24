@@ -33,7 +33,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Usamos tu ubicación solo mientras eliges dónde entregar tu pedido. También puedes mover el pin a mano.",
+          "locationWhenInUsePermission": "Si haces un pedido, la usamos para ubicar tu dirección (también puedes mover el pin a mano). Si eres repartidor, la compartimos con el cliente solo mientras llevas una entrega y con la app abierta.",
           "isIosBackgroundLocationEnabled": false,
           "isAndroidBackgroundLocationEnabled": false,
           "isAndroidForegroundServiceEnabled": false

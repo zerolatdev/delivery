@@ -5,7 +5,7 @@ export interface LocationApi {
   getForegroundPermissionsAsync(): Promise<{ status: string }>;
   requestForegroundPermissionsAsync(): Promise<{ status: string }>;
   getLastKnownPositionAsync(opts: { maxAge: number }): Promise<RawPosition | null>;
-  getCurrentPositionAsync(): Promise<RawPosition>;
+  getCurrentPositionAsync(opts: { precise: boolean }): Promise<RawPosition>;
 }
 
 interface RawPosition {
@@ -43,11 +43,11 @@ export function createLocationProvider(api: LocationApi): LocationProvider {
     requestForeground: async () => toPermission((await api.requestForegroundPermissionsAsync()).status),
     async currentFix(opts = {}) {
       if ((await foregroundPermission()) !== "granted") return null;
-      const maxAge = opts.maxAgeMs ?? DEFAULT_MAX_AGE_MS;
+      const { precise = false, maxAgeMs: maxAge = DEFAULT_MAX_AGE_MS } = opts;
       // La última posición conocida es inmediata; solo si es vieja se espera una lectura nueva.
-      const last = await api.getLastKnownPositionAsync({ maxAge }).catch(() => null);
+      const last = precise ? null : await api.getLastKnownPositionAsync({ maxAge }).catch(() => null);
       if (last) return toFix(last);
-      const fresh = await withTimeout(api.getCurrentPositionAsync(), opts.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+      const fresh = await withTimeout(api.getCurrentPositionAsync({ precise }), opts.timeoutMs ?? DEFAULT_TIMEOUT_MS);
       return fresh ? toFix(fresh) : null;
     },
   };

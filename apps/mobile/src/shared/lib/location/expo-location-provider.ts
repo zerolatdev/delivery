@@ -7,7 +7,8 @@ export function createExpoLocationProvider(): LocationProvider {
     getForegroundPermissionsAsync: () => Location.getForegroundPermissionsAsync(),
     requestForegroundPermissionsAsync: () => Location.requestForegroundPermissionsAsync(),
     getLastKnownPositionAsync: (opts) => Location.getLastKnownPositionAsync(opts),
-    // Precisión equilibrada: alcanza para un pin de entrega y gasta menos batería.
-    getCurrentPositionAsync: () => Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+    // Equilibrada (~100 m) alcanza para un pin de entrega y gasta menos; el seguimiento necesita la fina.
+    getCurrentPositionAsync: ({ precise }) =>
+      Location.getCurrentPositionAsync({ accuracy: precise ? Location.Accuracy.High : Location.Accuracy.Balanced }),
   });
 }
