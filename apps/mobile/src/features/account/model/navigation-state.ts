@@ -32,7 +32,8 @@ export function navigationStateOf(
   if (session === "signed_out") return { kind: "signed_out" };
   if (session === "password_required") return { kind: "set_password" };
   if (me.status === "pending") return { kind: "loading" };
-  if (me.status === "error" || !me.data) return { kind: "unavailable" };
+  // Con datos previos, un refresco fallido (señal irregular) no saca a la persona de su pantalla.
+  if (!me.data) return { kind: "unavailable" };
   if (me.data.consents.pendingAcceptances.length > 0) return { kind: "accept_terms" };
   const area = areaOf(me.data.roles);
   return area ? { kind: "area", area } : { kind: "pending" };

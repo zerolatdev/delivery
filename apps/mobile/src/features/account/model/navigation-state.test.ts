@@ -16,6 +16,7 @@ describe("navigationStateOf", () => {
     ["entró por el enlace del correo", "password_required", { status: "pending" }, { kind: "set_password" }],
     ["cargando /me", "signed_in", { status: "pending" }, { kind: "loading" }],
     ["/me falló", "signed_in", { status: "error" }, { kind: "unavailable" }],
+    ["/me falló al refrescar: sigue con lo que ya sabía", "signed_in", { status: "error", data: me([{ role: "courier", status: "approved" }]) }, { kind: "area", area: "courier" }],
     ["cliente", "signed_in", { status: "success", data: me([{ role: "customer", status: "approved" }]) }, { kind: "area", area: "customer" }],
     ["repartidor en revisión", "signed_in", { status: "success", data: me([{ role: "courier", status: "pending" }]) }, { kind: "pending" }],
     ["términos nuevos sin aceptar", "signed_in", { status: "success", data: me([{ role: "customer", status: "approved" }], newTerms) }, { kind: "accept_terms" }],
