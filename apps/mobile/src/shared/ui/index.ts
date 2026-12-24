@@ -4,6 +4,7 @@ export { Card } from "./Card";
 export { Checkbox, type CheckboxProps } from "./Checkbox";
 export { Chip } from "./Chip";
 export { Notice } from "./Notice";
+export { ReasonDialog, type ReasonDialogProps } from "./ReasonDialog";
 export { Screen } from "./Screen";
 export { StatusPill, type StatusTone } from "./StatusPill";
 export { Text, type TextProps } from "./Text";

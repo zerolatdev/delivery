@@ -1,9 +1,9 @@
 import type { MerchantCancelOrderRequest } from "@delivery/shared";
 import { useState } from "react";
-import { ActivityIndicator, Modal, Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { formatMoney } from "@/features/catalog";
 import { t } from "@/shared/lib/i18n/t";
-import { Button, Card, colors, Notice, spacing, StatusPill, Text } from "@/shared/ui";
+import { Button, Card, colors, Notice, ReasonDialog, spacing, StatusPill, Text } from "@/shared/ui";
 import { useMerchantOrder } from "../api/merchant-orders";
 import { readiness } from "../model/timing";
 import { useNow, useOrderActions } from "./use-order-actions";
@@ -52,24 +52,16 @@ export function InProgressCard({ orderId }: { orderId: string }) {
         </Pressable>
       )}
 
-      <Modal visible={cancelling} transparent animationType="fade" onRequestClose={() => setCancelling(false)}>
-        <View style={styles.backdrop}>
-          <View accessibilityViewIsModal style={styles.dialog}>
-            <Text variant="title">{t("merchant.orders.cancelTitle")}</Text>
-            <Text tone="muted">{t("merchant.orders.cancelBody")}</Text>
-            {CANCEL_REASONS.map((r) => (
-              <Button
-                key={r}
-                label={t(`merchant.orders.cancelReason.${r}`)}
-                variant="secondary"
-                loading={mutation.isPending}
-                onPress={() => run({ kind: "cancel", body: { reasonCode: r } })}
-              />
-            ))}
-            <Button label={t("merchant.orders.keep")} variant="secondary" onPress={() => setCancelling(false)} />
-          </View>
-        </View>
-      </Modal>
+      <ReasonDialog
+        visible={cancelling}
+        title={t("merchant.orders.cancelTitle")}
+        body={t("merchant.orders.cancelBody")}
+        reasons={CANCEL_REASONS.map((r) => ({ value: r, label: t(`merchant.orders.cancelReason.${r}`) }))}
+        loading={mutation.isPending}
+        closeLabel={t("merchant.orders.keep")}
+        onSelect={(reasonCode) => run({ kind: "cancel", body: { reasonCode } })}
+        onClose={() => setCancelling(false)}
+      />
     </Card>
   );
 }
@@ -78,6 +70,4 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   link: { alignSelf: "center", paddingVertical: spacing.sm },
-  backdrop: { flex: 1, justifyContent: "center", padding: spacing.lg, backgroundColor: "rgba(0,0,0,0.4)" },
-  dialog: { gap: spacing.sm, padding: spacing.lg, borderRadius: 16, backgroundColor: colors.background },
 });
