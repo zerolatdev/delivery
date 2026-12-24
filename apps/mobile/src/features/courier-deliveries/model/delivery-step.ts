@@ -42,10 +42,10 @@ export function queueIssues(entries: readonly OutboxEntry[]): QueueIssue[] {
   return entries.filter((e) => e.state === "needs_attention").map((e) => ({ id: e.id, message: issueMessage(e) }));
 }
 
-function issueMessage({ kind, lastError }: OutboxEntry): MessageKey {
+function issueMessage({ lastError }: OutboxEntry): MessageKey {
   switch (lastError) {
     case "ORDER_TRANSITION_NOT_ALLOWED":
-      return kind === PICKUP ? "courier.queue.issue.notReady" : "courier.queue.issue.closed";
+    case "ORDER_CLOSED":
     case "DELIVERY_TRANSITION_NOT_ALLOWED":
     case "DELIVERY_NOT_FOUND":
       return "courier.queue.issue.closed";

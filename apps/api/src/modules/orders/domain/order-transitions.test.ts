@@ -39,6 +39,7 @@ const SPEC = `
   ACCEPTED          merchant.update_eta         merchant → ACCEPTED
   ACCEPTED          admin.cancel                admin    → CANCELLED
   READY_FOR_PICKUP  admin.cancel                admin    → CANCELLED
+  ACCEPTED          courier.confirm_pickup      courier  → PICKED_UP
   READY_FOR_PICKUP  courier.confirm_pickup      courier  → PICKED_UP
   PICKED_UP         courier.confirm_delivery    courier  → DELIVERED
   PICKED_UP         courier.report_failure      courier  → DELIVERY_FAILED
@@ -123,6 +124,7 @@ describe("allowedActions", () => {
     ["ACCEPTED", "customer", []],
     ["PLACED", "merchant", ["accept", "reject"]],
     ["ACCEPTED", "merchant", ["mark_ready", "merchant_cancel"]],
+    ["ACCEPTED", "courier", ["confirm_pickup"]],
     ["READY_FOR_PICKUP", "courier", ["confirm_pickup"]],
     ["PICKED_UP", "courier", ["confirm_delivery", "report_failure"]],
     ["DELIVERED", "merchant", []],

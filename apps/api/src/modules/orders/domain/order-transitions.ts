@@ -82,7 +82,8 @@ export const ORDER_TRANSITIONS: readonly Row[] = [
   row({ from: ["ACCEPTED"], event: "merchant.cancel", to: "CANCELLED", actors: ["merchant"] }),
   row({ from: ["ACCEPTED"], event: "merchant.update_eta", to: null, actors: ["merchant"], guard: prepTimeInRange }),
   row({ from: ["ACCEPTED", "READY_FOR_PICKUP"], event: "admin.cancel", to: "CANCELLED", actors: ["admin"], guard: noteRequired }),
-  row({ from: ["READY_FOR_PICKUP"], event: "courier.confirm_pickup", to: "PICKED_UP", actors: ["courier"] }),
+  // «Listo» es un aviso del comercio, no un candado: si lo olvida, el repartidor con el pedido en mano no se queda atascado.
+  row({ from: ["ACCEPTED", "READY_FOR_PICKUP"], event: "courier.confirm_pickup", to: "PICKED_UP", actors: ["courier"] }),
   row({ from: ["PICKED_UP"], event: "courier.confirm_delivery", to: "DELIVERED", actors: ["courier"], guard: cashMatchesTotal }),
   row({ from: ["PICKED_UP"], event: "courier.report_failure", to: "DELIVERY_FAILED", actors: ["courier"] }),
   row<"admin.resolve_failure">({

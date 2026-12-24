@@ -108,7 +108,6 @@ export const es = {
   "courier.location.share": "Compartir mi ubicación",
   "courier.location.settings": "Abrir Ajustes",
   "courier.queue.discard": "Descartar",
-  "courier.queue.issue.notReady": "El comercio aún no marca listo este pedido. Pídele que lo marque y reintenta.",
   "courier.queue.issue.closed": "Este pedido ya se cerró o ya no está a tu cargo. Tu última acción no se registró.",
   "courier.queue.issue.cash": "El efectivo registrado no coincide con el total del pedido.",
   "courier.queue.issue.unexpected": "El servidor no aceptó tu última acción. Reintenta; si sigue igual, descártala.",
