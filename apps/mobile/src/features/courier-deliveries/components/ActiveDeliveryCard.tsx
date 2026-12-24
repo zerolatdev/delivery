@@ -2,6 +2,7 @@ import { type ActiveDelivery, RELEASE_REASONS } from "@delivery/shared";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { formatMoney } from "@/features/catalog";
+import { LocationSharing } from "@/features/courier-tracking";
 import { t } from "@/shared/lib/i18n/t";
 import { openDirections } from "@/shared/lib/open-directions";
 import { useOutboxEntries } from "@/shared/lib/outbox/use-outbox-entries";
@@ -50,6 +51,7 @@ export function ActiveDeliveryCard({ delivery: d }: { delivery: ActiveDelivery }
         <Text style={styles.flex}>{t("courier.delivery.collect")}</Text>
         <Text variant="title">{formatMoney(d.cashToCollect.cents)}</Text>
       </Card>
+      <LocationSharing />
       {!blocked && <DeliveryActions delivery={d} phase={phase} />}
       {!pickedUp && !unsent && <Button label={t("courier.release.open")} variant="secondary" onPress={() => setReleasing(true)} />}
       <ReasonDialog

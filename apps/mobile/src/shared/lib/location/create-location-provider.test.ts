@@ -55,4 +55,11 @@ describe("createLocationProvider", () => {
     await vi.advanceTimersByTimeAsync(5_000);
     expect(await fix).toBeNull();
   });
+
+  it("precisa: ignora la última conocida (puede venir de la antena) y pide una lectura fina", async () => {
+    const getCurrentPositionAsync = vi.fn(async () => position(2));
+    const provider = createLocationProvider(api({ getLastKnownPositionAsync: async () => position(1), getCurrentPositionAsync }));
+    expect((await provider.currentFix({ precise: true }))?.recordedAt).toBe(2);
+    expect(getCurrentPositionAsync).toHaveBeenCalledWith({ precise: true });
+  });
 });
