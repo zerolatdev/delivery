@@ -15,8 +15,8 @@ describe("mapSignInError", () => {
   });
 });
 
-/** Sesión guardada en el teléfono que vence en `expiresIn` segundos. */
-function storedSession(expiresIn = 3600) {
+/** Sesión guardada en el teléfono que vence en `expiresIn` segundos; null: ninguna. */
+function storedSession(expiresIn: number | null = 3600) {
   const stored = new Map<string, string>();
   const save = (seconds: number) =>
     stored.set(
@@ -30,7 +30,7 @@ function storedSession(expiresIn = 3600) {
         user: { id: ACCOUNT_ID, email: "ana@example.com", aud: "authenticated", app_metadata: {}, user_metadata: {}, created_at: "" },
       }),
     );
-  save(expiresIn);
+  if (expiresIn !== null) save(expiresIn);
   const storage = {
     getItem: async (k: string) => stored.get(k) ?? null,
     setItem: async (k: string, v: string) => void stored.set(k, v),
@@ -64,5 +64,38 @@ describe("SupabaseAuthSession.currentAccountId", () => {
     await session.signOut();
     expect(await session.currentAccountId()).toBeNull();
     fetchSpy.mockRestore();
+  });
+});
+
+describe("SupabaseAuthSession.onChange al abrir la app", () => {
+  /** Estados que ve la app hasta que `done` se cumple. */
+  async function statesUntil(session: SupabaseAuthSession, done: (states: string[]) => boolean) {
+    const states: string[] = [];
+    const stop = session.onChange((s) => states.push(s));
+    await vi.waitFor(() => expect(done(states)).toBe(true), { timeout: 1_000 });
+    stop();
+    return states;
+  }
+
+  it("sin señal y con el token vencido entra enseguida, sin esperar al refresco", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockRejectedValue(new TypeError("Failed to fetch"));
+    const { session } = storedSession(-60);
+    expect(await statesUntil(session, (s) => s.length > 0)).toEqual(["signed_in"]);
+    expect(await session.currentAccountId()).toBe(ACCOUNT_ID);
+    fetchSpy.mockRestore();
+  });
+
+  it("si el servidor rechaza la sesión guardada, sale", async () => {
+    const body = JSON.stringify({ code: "refresh_token_not_found", message: "Invalid Refresh Token" });
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(body, { status: 400 }));
+    const { session } = storedSession(-60);
+    expect((await statesUntil(session, (s) => s.includes("signed_out"))).at(-1)).toBe("signed_out");
+    expect(await session.currentAccountId()).toBeNull();
+    fetchSpy.mockRestore();
+  });
+
+  it("sin sesión guardada va a la bienvenida", async () => {
+    const { session } = storedSession(null);
+    expect(await statesUntil(session, (s) => s.length > 0)).toEqual(["signed_out"]);
   });
 });

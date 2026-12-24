@@ -18,10 +18,17 @@ export class SupabaseAuthSession implements AuthSession {
   private accountId: string | null = null;
   private readonly listeners = new Set<() => void>();
 
-  constructor(config: SupabaseConfig, storage: KeyValueStorage) {
+  private readonly storageKey: string;
+
+  constructor(
+    config: SupabaseConfig,
+    private readonly storage: KeyValueStorage,
+  ) {
+    // La clave por defecto de supabase-js, explícita porque también se lee la sesión sin pasar por él.
+    this.storageKey = `sb-${new URL(config.url).hostname.split(".")[0]}-auth-token`;
     this.client = createClient(config.url, config.publishableKey, {
       // PKCE: los enlaces de correo traen un código de un solo uso, nunca tokens de sesión.
-      auth: { storage, flowType: "pkce", autoRefreshToken: true, persistSession: true, detectSessionInUrl: false },
+      auth: { storage, storageKey: this.storageKey, flowType: "pkce", autoRefreshToken: true, persistSession: true, detectSessionInUrl: false },
     });
     this.client.auth.onAuthStateChange((event, session) => {
       if (session) this.accountId = session.user.id;
@@ -71,10 +78,7 @@ export class SupabaseAuthSession implements AuthSession {
   }
 
   async currentAccountId(): Promise<string | null> {
-    // getSession() responde null si el token venció y no hay red para renovarlo.
-    if (this.accountId) return this.accountId;
-    const { data } = await this.client.auth.getSession();
-    return data.session?.user.id ?? null;
+    return this.accountId ?? (await this.storedAccountId());
   }
 
   async setPassword(password: string): Promise<SetPasswordResult> {
@@ -93,17 +97,42 @@ export class SupabaseAuthSession implements AuthSession {
 
   onChange(listener: (state: SessionState) => void): () => void {
     let hasSession = false;
+    let decided = false;
+    let stopped = false;
     const emit = () => listener(!hasSession ? "signed_out" : this.passwordRequired ? "password_required" : "signed_in");
-    // INITIAL_SESSION llega al suscribirse, con la sesión guardada (o null).
-    const { data } = this.client.auth.onAuthStateChange((_event, session) => {
-      hasSession = session !== null;
+    const decide = (value: boolean) => {
+      if (stopped) return;
+      decided = true;
+      hasSession = value;
       emit();
+    };
+    const { data } = this.client.auth.onAuthStateChange((event, session) => {
+      if (session || event !== "INITIAL_SESSION") return decide(session !== null);
+      // INITIAL_SESSION nulo también significa "token vencido y sin red": manda lo guardado.
+      void this.storedAccountId().then((id) => {
+        if (!id || !decided) decide(id !== null);
+      });
+    });
+    // supabase-js tarda hasta 30 s en rendirse sin red; con una sesión guardada no hay que esperarlo.
+    void this.storedAccountId().then((id) => {
+      if (id && !decided) decide(true);
     });
     this.listeners.add(emit);
     return () => {
+      stopped = true;
       this.listeners.delete(emit);
       data.subscription.unsubscribe();
     };
+  }
+
+  /** Cuenta de la sesión guardada. supabase-js la borra al salir o si el servidor la rechaza, no por falta de red. */
+  private async storedAccountId(): Promise<string | null> {
+    try {
+      const stored = JSON.parse((await this.storage.getItem(this.storageKey)) ?? "null") as { user?: { id?: unknown } } | null;
+      return typeof stored?.user?.id === "string" ? stored.user.id : null;
+    } catch {
+      return null;
+    }
   }
 
   private notify() {
