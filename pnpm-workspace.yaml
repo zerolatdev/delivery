@@ -5,3 +5,7 @@ packages:
 onlyBuiltDependencies:
   - "@swc/core"
   - esbuild
+
+# drizzle-orm declara expo-sqlite como peer opcional: sin esto, la app móvil arrastra Expo y React Native al API.
+overrides:
+  "drizzle-orm>expo-sqlite": "-"
