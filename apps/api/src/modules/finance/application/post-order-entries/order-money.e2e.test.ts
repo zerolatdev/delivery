@@ -156,4 +156,25 @@ describe("pedido en efectivo → asientos", () => {
     expect(await payout(market.merchant, "no-es-un-id")).toBeNull();
     await request(app.getHttpServer()).get(`/v1/merchant/orders/${orderId}/payout`).set(market.customer.auth).expect(403);
   });
+
+  it("administración encuentra la entrega fallida con su motivo y deja de verla al resolverla", async () => {
+    const admin = await market.account("admin");
+    const get = (as: TestAccount, path: string) => request(app.getHttpServer()).get(`/v1/admin/orders${path}`).set(as.auth);
+    const failedIds = async () =>
+      (await get(admin, "?status=DELIVERY_FAILED&limit=50").expect(200)).body.orders.map((o: { id: string }) => o.id);
+    const { orderId, deliveryId, courier } = await pickedUp();
+    await act(courier, deliveryId, "failure", { reasonCode: "NO_ANSWER" }).expect(200);
+
+    expect(await failedIds()).toContain(orderId);
+    const { order } = (await get(admin, `/${orderId}`).expect(200)).body;
+    expect(order.timeline.at(-1)).toMatchObject({ toStatus: "DELIVERY_FAILED", reasonCode: "NO_ANSWER" });
+
+    await resolve(admin, orderId, { resolution: "CANCELLED", foodCostPaidBy: "merchant", note: "Devolvió la comida" }).expect(200);
+    expect(await failedIds()).not.toContain(orderId);
+    await get(admin, "/no-es-un-id").expect(404);
+    for (const as of [market.customer, market.merchant, courier]) {
+      await get(as, "").expect(403);
+      await get(as, `/${orderId}`).expect(403);
+    }
+  });
 });

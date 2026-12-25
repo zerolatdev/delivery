@@ -159,6 +159,7 @@ export function orderRepositoryContract(name: string, setup: () => Promise<Order
       order.apply(merchant, { type: "merchant.accept", prepMinutes: 20 }, later(1));
       unwrap(await h.repo.save(order, null));
       expect(await h.repo.listSummaries({ by: { storeId }, status: "PLACED", limit: 10 })).toEqual([]);
+      expect((await h.repo.listSummaries({ by: "any", status: "ACCEPTED", limit: 50 })).map((o) => o.id)).toContain(order.state.id);
       expect((await h.repo.listSummaries({ by: { storeId }, status: "ACCEPTED", limit: 10 })).map((o) => o.status)).toEqual(["ACCEPTED"]);
     });
 

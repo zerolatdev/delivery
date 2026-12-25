@@ -218,7 +218,7 @@ export const orderSummarySchema = orderSchema.pick({ id: true, storeId: true, st
 });
 export type OrderSummaryDto = z.infer<typeof orderSummarySchema>;
 
-/** GET /v1/me/orders y GET /v1/merchant/orders?status=: más recientes primero, paginado por cursor. */
+/** GET /v1/me/orders, /v1/merchant/orders y /v1/admin/orders (`?status=`): más recientes primero, paginado por cursor. */
 export const orderListQuerySchema = z.object({
   status: orderStatusSchema.optional(),
   cursor: z.string().max(200).optional(),
