@@ -13,6 +13,7 @@ export type { OrderActorType, OrderStatus };
 
 export const TERMINAL_STATUSES: ReadonlySet<OrderStatus> = new Set(["DELIVERED", "REJECTED", "CANCELLED"]);
 export const isTerminal = (status: OrderStatus): boolean => TERMINAL_STATUSES.has(status);
+export const isAwaitingPickup = (status: OrderStatus): boolean => status === "ACCEPTED" || status === "READY_FOR_PICKUP";
 
 /** Quién pide el cambio. La propiedad (dueño del pedido, del comercio, repartidor asignado) la verifica el caso de uso. */
 export interface Actor {

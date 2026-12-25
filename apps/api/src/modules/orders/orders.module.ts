@@ -17,7 +17,7 @@ import { PlaceOrder } from "./application/place-order/place-order.handler.js";
 import { ResolveFailure } from "./application/resolve-failure/resolve-failure.handler.js";
 import { QuoteCheckout } from "./application/quote-checkout/quote-checkout.handler.js";
 import type { OrderId } from "./domain/order.js";
-import type { OrderCommand } from "./domain/order-status.js";
+import { isAwaitingPickup, type OrderCommand } from "./domain/order-status.js";
 import { ORDER_REPOSITORY, type OrderRepository } from "./domain/ports/order.repository.js";
 import { ADDRESS_PROVIDER, type AddressProvider } from "./domain/ports/address-provider.js";
 import { DELIVERY_FEE_QUOTER, type DeliveryFeeQuoter } from "./domain/ports/delivery-fee-quoter.js";
@@ -113,6 +113,7 @@ import { ok } from "../../shared-kernel/index.js";
             customerId: s.customerId,
             storeId: s.storeId,
             storeName: s.storeName,
+            awaitingPickup: isAwaitingPickup(s.status),
             cashToCollect: s.pricing.total,
             subtotal: s.pricing.subtotal,
             deliveryFee: s.pricing.deliveryFee,

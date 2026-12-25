@@ -1,6 +1,6 @@
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { FakeAccessTokenVerifier } from "../../../../../test/fakes/fake-access-token-verifier.js";
 import { marketplace, zumba } from "../../../../../test/fixtures/marketplace.js";
@@ -10,6 +10,7 @@ import { loadEnv } from "../../../../platform/config/env.js";
 import { ENV } from "../../../../platform/config/index.js";
 import { DB, type Db } from "../../../../platform/db/index.js";
 import { OutboxRelay } from "../../../../platform/outbox/index.js";
+import { outboxEvents } from "../../../../platform/outbox/outbox.schema.js";
 import { ACCESS_TOKEN_VERIFIER } from "../../../identity/domain/ports/access-token-verifier.js";
 import { deliveries, deliveryEvents } from "../../infrastructure/persistence/dispatch.schema.js";
 
@@ -106,5 +107,21 @@ describe("orders.accepted / orders.cancelled → entrega", () => {
     await market.merchantAction(orderId, "reject", { reasonCode: "OUT_OF_STOCK" });
     await relay.drainOnce();
     expect(await deliveryOf(orderId)).toBeUndefined();
+  });
+
+  it("si la cancelación se procesa antes que la aceptación, no queda una entrega abierta", async () => {
+    const { orderId } = await market.placeOrder();
+    await market.merchantAction(orderId, "accept", { prepMinutes: 20 });
+    // Como tras un fallo pasajero: el relay reprograma la aceptación y sigue con los demás eventos.
+    const accepted = and(eq(outboxEvents.aggregateId, orderId), eq(outboxEvents.type, "orders.accepted"));
+    await db.update(outboxEvents).set({ availableAt: new Date(Date.now() + 60_000) }).where(accepted);
+    await market.merchantAction(orderId, "cancel", { reasonCode: "OUT_OF_STOCK" });
+    await relay.drainOnce();
+    await db.update(outboxEvents).set({ availableAt: new Date(0) }).where(accepted);
+    await relay.drainOnce();
+
+    expect(await deliveryOf(orderId)).toBeUndefined();
+    const [event] = await db.select().from(outboxEvents).where(accepted);
+    expect(event?.publishedAt).not.toBeNull(); // terminado, no reintentándose
   });
 });

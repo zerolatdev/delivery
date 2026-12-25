@@ -7,6 +7,8 @@ export interface OrderDeliveryDetails {
   readonly customerId: string;
   readonly storeId: string;
   readonly storeName: string;
+  /** El pedido sigue esperando que lo retiren (aceptado o listo): si no, ya no hay nada que repartir. */
+  readonly awaitingPickup: boolean;
   /** Pago en efectivo: el repartidor cobra el total del pedido. */
   readonly cashToCollect: Money;
   /** Comida, sin envío. */
