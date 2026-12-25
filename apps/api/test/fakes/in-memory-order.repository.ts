@@ -89,6 +89,7 @@ export class InMemoryOrderRepository implements OrderRepository {
         return "storeId" in filter.by ? o.storeId === filter.by.storeId : this.orders.get(o.id)?.state.customerId === filter.by.customerId;
       })
       .filter((o) => !filter.status || o.status === filter.status)
+      .filter((o) => !filter.statusIn || filter.statusIn.includes(o.status))
       .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || (a.id < b.id ? 1 : -1))
       .filter((o) => !after || o.createdAt < after.createdAt || (o.createdAt.getTime() === after.createdAt.getTime() && o.id < after.id))
       .slice(0, filter.limit);

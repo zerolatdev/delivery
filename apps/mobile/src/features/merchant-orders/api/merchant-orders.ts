@@ -2,9 +2,8 @@ import {
   type AcceptOrderRequest,
   IDEMPOTENCY_KEY_HEADER,
   type MerchantCancelOrderRequest,
+  merchantInboxResponseSchema,
   type OrderPayoutResponse,
-  type OrderStatus,
-  orderListResponseSchema,
   orderPayoutResponseSchema,
   orderResponseSchema,
   type RejectOrderRequest,
@@ -12,18 +11,20 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { withRetry } from "@/shared/api-client/retry";
 import { useAppServices } from "@/shared/lib/services";
+import { groupInbox } from "../model/inbox";
 import { payoutPolling } from "../model/payout";
 
 const POLL_MS = 15_000; // sin tiempo real todavía: la bandeja consulta cada 15 s
 const KEY = ["merchant-orders"] as const;
 
-/** Pedidos del comercio en un estado (hasta 50: una bandeja rara vez tiene más a la vez). */
-export function useMerchantOrders(status: OrderStatus) {
+/** Pedidos por atender, repartidos por pestaña: una sola petición para toda la bandeja. */
+export function useMerchantInbox() {
   const { http } = useAppServices();
   return useQuery({
-    queryKey: [...KEY, "list", status],
+    queryKey: [...KEY, "inbox"],
     refetchInterval: POLL_MS,
-    queryFn: ({ signal }) => http.request(`/v1/merchant/orders?status=${status}&limit=50`, { schema: orderListResponseSchema, auth: true, signal }),
+    queryFn: async ({ signal }) =>
+      groupInbox((await http.request("/v1/merchant/orders/inbox", { schema: merchantInboxResponseSchema, auth: true, signal })).orders),
   });
 }
 

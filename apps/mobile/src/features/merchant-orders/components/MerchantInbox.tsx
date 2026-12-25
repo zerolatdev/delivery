@@ -1,14 +1,14 @@
-import type { OrderStatus } from "@delivery/shared";
+import type { MerchantInboxStatus } from "@delivery/shared";
 import { useState } from "react";
 import { ActivityIndicator, FlatList, StyleSheet, View } from "react-native";
 import type { MessageKey } from "@/shared/lib/i18n/es";
 import { t } from "@/shared/lib/i18n/t";
 import { Button, Chip, Notice, spacing, Text } from "@/shared/ui";
-import { useMerchantOrders } from "../api/merchant-orders";
+import { useMerchantInbox } from "../api/merchant-orders";
 import { InProgressCard } from "./InProgressCard";
 import { NewOrderCard } from "./NewOrderCard";
 
-const TABS: readonly { status: OrderStatus; label: MessageKey; empty: MessageKey }[] = [
+const TABS: readonly { status: MerchantInboxStatus; label: MessageKey; empty: MessageKey }[] = [
   { status: "PLACED", label: "merchant.orders.tab.new", empty: "merchant.orders.empty.new" },
   { status: "ACCEPTED", label: "merchant.orders.tab.preparing", empty: "merchant.orders.empty.preparing" },
   { status: "READY_FOR_PICKUP", label: "merchant.orders.tab.ready", empty: "merchant.orders.empty.ready" },
@@ -16,9 +16,8 @@ const TABS: readonly { status: OrderStatus; label: MessageKey; empty: MessageKey
 
 /** Bandeja del comercio (mockup «Comercio-Bandeja»): Nuevos / Preparando / Listos con su conteo. */
 export function MerchantInbox({ footer }: { footer?: React.ReactElement }) {
-  const [tab, setTab] = useState<OrderStatus>("PLACED");
-  const lists = { PLACED: useMerchantOrders("PLACED"), ACCEPTED: useMerchantOrders("ACCEPTED"), READY_FOR_PICKUP: useMerchantOrders("READY_FOR_PICKUP") };
-  const current = lists[tab as keyof typeof lists];
+  const [tab, setTab] = useState<MerchantInboxStatus>("PLACED");
+  const inbox = useMerchantInbox();
   const active = TABS.find((x) => x.status === tab) ?? TABS[0]!;
 
   return (
@@ -28,22 +27,22 @@ export function MerchantInbox({ footer }: { footer?: React.ReactElement }) {
         {TABS.map((x) => (
           <Chip
             key={x.status}
-            label={`${t(x.label)} ${lists[x.status as keyof typeof lists].data?.orders.length ?? ""}`.trim()}
+            label={`${t(x.label)} ${inbox.data?.[x.status].length ?? ""}`.trim()}
             selected={tab === x.status}
             onPress={() => setTab(x.status)}
           />
         ))}
       </View>
-      {current.isPending ? (
+      {inbox.isPending ? (
         <ActivityIndicator style={styles.flex} />
-      ) : current.isError ? (
+      ) : inbox.isError ? (
         <View style={styles.gap}>
           <Notice message={t("merchant.orders.error.load")} />
-          <Button label={t("common.retry")} variant="secondary" onPress={() => void current.refetch()} />
+          <Button label={t("common.retry")} variant="secondary" onPress={() => void inbox.refetch()} />
         </View>
       ) : (
         <FlatList
-          data={current.data.orders}
+          data={inbox.data[tab]}
           keyExtractor={(o) => o.id}
           contentContainerStyle={styles.list}
           ListEmptyComponent={<Text tone="muted">{t(active.empty)}</Text>}

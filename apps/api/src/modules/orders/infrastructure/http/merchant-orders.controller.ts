@@ -3,8 +3,10 @@ import {
   type AcceptOrderRequest,
   acceptOrderRequestSchema,
   IDEMPOTENCY_KEY_HEADER,
+  MERCHANT_INBOX_STATUSES,
   type MerchantCancelOrderRequest,
   merchantCancelOrderRequestSchema,
+  type MerchantInboxResponse,
   type OrderListQuery,
   orderListQuerySchema,
   type OrderListResponse,
@@ -21,6 +23,9 @@ import { type MerchantCommand, MerchantOrderAction } from "../../application/mer
 import { MERCHANT_STORE_LOOKUP, type MerchantStoreLookup } from "../../domain/ports/merchant-store-lookup.js";
 import { toOrderDto, toOrderListResponse } from "./order.presenter.js";
 
+/** Tope de la bandeja completa: el de una página (50) por cada pestaña. */
+const INBOX_LIMIT = 50 * MERCHANT_INBOX_STATUSES.length;
+
 /** Bandeja del comercio. Todas las acciones aceptan Idempotency-Key (opcional) para reconocer reintentos. */
 @RequireRoles("merchant")
 @Controller("merchant/orders")
@@ -32,12 +37,21 @@ export class MerchantOrdersController {
     private readonly listOrders: ListOrders,
   ) {}
 
-  /** Bandeja: `?status=PLACED` para los nuevos. Una cuenta sin comercio ve la lista vacía. */
+  /** Listado por estado (`?status=`), paginado. Una cuenta sin comercio ve la lista vacía. */
   @Get()
   async list(@CurrentPrincipal() principal: Principal, @Query(new ZodBody(orderListQuerySchema)) query: OrderListQuery): Promise<OrderListResponse> {
     const storeId = await this.stores.storeIdOf(principal.accountId);
     if (!storeId) return { orders: [], nextCursor: null };
     return toOrderListResponse(unwrapOrThrow(await this.listOrders.execute({ ...query, by: { storeId } })));
+  }
+
+  /** Todas las pestañas de la bandeja en una consulta. Va antes de `:id` para que no la tome como un id. */
+  @Get("inbox")
+  async inbox(@CurrentPrincipal() principal: Principal): Promise<MerchantInboxResponse> {
+    const storeId = await this.stores.storeIdOf(principal.accountId);
+    if (!storeId) return { orders: [] };
+    const page = unwrapOrThrow(await this.listOrders.execute({ by: { storeId }, statusIn: MERCHANT_INBOX_STATUSES, limit: INBOX_LIMIT }));
+    return { orders: toOrderListResponse(page).orders };
   }
 
   @Get(":id")
