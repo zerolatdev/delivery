@@ -18,6 +18,8 @@ export class OpenDelivery {
     const input = await this.source.forOrder(orderId);
     // Un pedido aceptado siempre existe: si no, es un bug y el relay lo reintenta y lo deja visible.
     if (!input) throw new Error(`No se encontraron los datos de entrega del pedido ${orderId}`);
+    // Los eventos pueden llegar desordenados (reintentos): si el pedido ya se canceló, no hay nada que repartir.
+    if (input === "not_awaiting_pickup") return;
     await this.deliveries.create(Delivery.open({ id: this.newId(), ...input }, now));
   }
 }

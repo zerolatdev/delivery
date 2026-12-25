@@ -11,9 +11,10 @@ export class FacadesDeliverySource implements DeliverySource {
     private readonly finance: FinanceApi,
   ) {}
 
-  async forOrder(orderId: string): Promise<Omit<OpenDeliveryInput, "id"> | null> {
+  async forOrder(orderId: string): Promise<Omit<OpenDeliveryInput, "id"> | "not_awaiting_pickup" | null> {
     const order = await this.orders.deliveryDetails(orderId);
     if (!order) return null;
+    if (!order.awaitingPickup) return "not_awaiting_pickup";
     const pickup = await this.catalog.storeLocation(order.storeId);
     if (!pickup) return null;
     const { storeId, subtotal, deliveryFee, cashToCollect: total } = order;
