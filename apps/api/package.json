@@ -33,6 +33,7 @@
   "devDependencies": {
     "@electric-sql/pglite": "0.5.10",
     "@electric-sql/pglite-postgis": "0.2.10",
+    "@electric-sql/pglite-socket": "0.2.13",
     "@nestjs/cli": "12.0.9",
     "@nestjs/testing": "12.2.0",
     "@swc/core": "1.16.18",
