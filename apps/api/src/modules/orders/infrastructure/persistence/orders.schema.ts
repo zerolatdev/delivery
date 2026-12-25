@@ -57,7 +57,8 @@ export const orders = ordersSchema.table(
   (t) => [
     uniqueIndex("orders_customer_idempotency_uq").on(t.customerId, t.idempotencyKey),
     index("orders_store_status_idx").on(t.storeId, t.status, t.createdAt),
-    index("orders_customer_created_idx").on(t.customerId, t.createdAt.desc()),
+    // Mismo orden que la paginación (`order by created_at desc, id desc`): con NULLS LAST Postgres tendría que ordenar.
+    index("orders_customer_created_idx").on(t.customerId, t.createdAt.desc().nullsFirst(), t.id.desc().nullsFirst()),
     // El poller de plazos solo mira pedidos sin responder.
     index("orders_response_due_idx").on(t.merchantResponseDueAt).where(sql`${t.status} = 'PLACED'`),
     check("orders_status_ck", oneOf(t.status, ORDER_STATUSES)),
