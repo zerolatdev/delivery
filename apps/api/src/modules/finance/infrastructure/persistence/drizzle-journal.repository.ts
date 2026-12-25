@@ -51,6 +51,17 @@ export class DrizzleJournalRepository implements JournalRepository {
     return { side: net > 0 ? "owes" : net < 0 ? "in_favor" : "settled", amount: amount.value };
   }
 
+  async courierOfEntry(idempotencyKey: string): Promise<string | null> {
+    const [row] = await this.executor
+      .get()
+      .select({ courierId: accounts.ownerId })
+      .from(journalEntries)
+      .innerJoin(journalLines, eq(journalLines.entryId, journalEntries.id))
+      .innerJoin(accounts, eq(accounts.id, journalLines.accountId))
+      .where(and(eq(journalEntries.idempotencyKey, idempotencyKey), eq(accounts.kind, "courier_balance")));
+    return row?.courierId ?? null;
+  }
+
   /** La crea si es la primera vez que se usa; dos transacciones a la vez acaban en la misma fila. */
   private async accountId({ kind, ownerId }: AccountRef): Promise<string> {
     const tx = this.executor.requireTx();

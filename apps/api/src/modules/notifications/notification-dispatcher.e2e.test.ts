@@ -58,7 +58,7 @@ describe("eventos de pedido → avisos push al cliente", () => {
         aggregateType: "order",
         aggregateId: orderId,
         occurredAt: new Date(),
-        payload: { orderId, storeId: uuidv7(), customerId, actorType, status: "X", totalCents: 1250 },
+        payload: { orderId, storeId: uuidv7(), customerId, actorType, fromStatus: "PLACED", status: "X", totalCents: 1250 },
       }]);
       return ok(undefined);
     });
@@ -127,7 +127,7 @@ describe("eventos de pedido → avisos push al cliente", () => {
   it("token inválido → se borra el dispositivo y el aviso queda 'failed' sin reintentos", async () => {
     const ana = await customerWithPhone();
     push.outcomeFor = () => ({ status: "invalid_token" });
-    const orderId = await publish("orders.delivered", ana.id);
+    const orderId = await publish("orders.delivery_failed", ana.id);
     await relay.drainOnce();
 
     expect(await db.select().from(pushDevices).where(eq(pushDevices.accountId, ana.id))).toEqual([]);
