@@ -3,9 +3,11 @@ import { v7 as uuidv7 } from "uuid";
 import { ENV, type Env } from "../../platform/config/index.js";
 import { DbExecutor, UNIT_OF_WORK, type UnitOfWork } from "../../platform/db/index.js";
 import { Money } from "../../shared-kernel/index.js";
+import { CATALOG_API, type CatalogApi, CatalogModule } from "../catalog/index.js";
 import { IDENTITY_API, type IdentityApi, IdentityModule } from "../identity/index.js";
 import { FixOrderTerms } from "./application/fix-order-terms/fix-order-terms.handler.js";
 import { GetCourierCash } from "./application/get-courier-cash/get-courier-cash.handler.js";
+import { GetOrderPayout } from "./application/get-order-payout/get-order-payout.handler.js";
 import { ListCourierBalances } from "./application/list-courier-balances/list-courier-balances.handler.js";
 import { PostEntriesOnOrderMoneyFact } from "./application/post-order-entries/order-money.subscriber.js";
 import { PostOrderEntries } from "./application/post-order-entries/post-order-entries.handler.js";
@@ -15,10 +17,12 @@ import { RecordCourierPayment } from "./application/record-courier-payment/recor
 import { COMMISSION_RATES, type CommissionRates } from "./domain/ports/commission-rates.js";
 import { COURIER_DIRECTORY, type CourierDirectory } from "./domain/ports/courier-directory.js";
 import { JOURNAL_REPOSITORY, type JournalRepository } from "./domain/ports/journal.repository.js";
+import { MERCHANT_STORE_LOOKUP, type MerchantStoreLookup } from "./domain/ports/merchant-store-lookup.js";
 import { ORDER_TERMS_REPOSITORY, type OrderTermsRepository } from "./domain/ports/order-terms.repository.js";
 import { FINANCE_API, type FinanceApi } from "./finance.api.js";
 import { AdminFinanceController } from "./infrastructure/http/admin-finance.controller.js";
 import { CourierCashController } from "./infrastructure/http/courier-cash.controller.js";
+import { MerchantPayoutController } from "./infrastructure/http/merchant-payout.controller.js";
 import { DrizzleCommissionRates } from "./infrastructure/persistence/drizzle-commission-rates.js";
 import { DrizzleJournalRepository } from "./infrastructure/persistence/drizzle-journal.repository.js";
 import { DrizzleOrderTermsRepository } from "./infrastructure/persistence/drizzle-order-terms.repository.js";
@@ -27,8 +31,8 @@ import { DrizzleOrderTermsRepository } from "./infrastructure/persistence/drizzl
 export const FINANCE_SUBSCRIBERS = Symbol("FINANCE_SUBSCRIBERS");
 
 @Module({
-  imports: [IdentityModule],
-  controllers: [CourierCashController, AdminFinanceController],
+  imports: [CatalogModule, IdentityModule],
+  controllers: [CourierCashController, AdminFinanceController, MerchantPayoutController],
   providers: [
     { provide: COMMISSION_RATES, inject: [DbExecutor], useFactory: (ex: DbExecutor) => new DrizzleCommissionRates(ex) },
     { provide: ORDER_TERMS_REPOSITORY, inject: [DbExecutor], useFactory: (ex: DbExecutor) => new DrizzleOrderTermsRepository(ex) },
@@ -72,6 +76,16 @@ export const FINANCE_SUBSCRIBERS = Symbol("FINANCE_SUBSCRIBERS");
       provide: ListCourierBalances,
       inject: [JOURNAL_REPOSITORY],
       useFactory: (journal: JournalRepository) => new ListCourierBalances(journal),
+    },
+    {
+      provide: MERCHANT_STORE_LOOKUP,
+      inject: [CATALOG_API],
+      useFactory: (catalog: CatalogApi): MerchantStoreLookup => ({ storeIdOf: (accountId) => catalog.storeIdOfOwner(accountId) }),
+    },
+    {
+      provide: GetOrderPayout,
+      inject: [MERCHANT_STORE_LOOKUP, ORDER_TERMS_REPOSITORY],
+      useFactory: (stores: MerchantStoreLookup, terms: OrderTermsRepository) => new GetOrderPayout(stores, terms),
     },
     {
       provide: FINANCE_API,
