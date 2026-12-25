@@ -59,7 +59,8 @@ export function toOrderDto(order: Order, timeline: readonly OrderTimelineEntry[]
       toStatus: e.toStatus,
       actorType: e.actor.type,
       reasonCode: e.reasonCode,
-      note: e.note,
+      // La nota de un admin es interna (motivos, acuerdos): cliente y comercio no la ven.
+      note: e.actor.type === "admin" && viewer !== "admin" ? null : e.note,
       occurredAt: e.occurredAt.toISOString(),
     })),
     allowedActions: order.allowedActionsFor(viewer),

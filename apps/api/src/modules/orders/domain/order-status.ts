@@ -6,6 +6,7 @@ import type {
   OrderStatus,
   RejectOrderRequest,
   ReportDeliveryFailureRequest,
+  ResolveFailureRequest,
 } from "@delivery/shared";
 
 export type { OrderActorType, OrderStatus };
@@ -33,7 +34,7 @@ export type OrderCommand =
   | { readonly type: "courier.confirm_pickup" }
   | { readonly type: "courier.confirm_delivery"; readonly cashCollectedCents: number | null }
   | ({ readonly type: "courier.report_failure" } & ReportDeliveryFailureRequest)
-  | { readonly type: "admin.resolve_failure"; readonly resolution: "DELIVERED" | "CANCELLED"; readonly note: string }
+  | ({ readonly type: "admin.resolve_failure" } & ResolveFailureRequest)
   | { readonly type: "dispatch.courier_assigned"; readonly courierId: string }
   | { readonly type: "dispatch.courier_unassigned" };
 

@@ -53,6 +53,7 @@ export function toDomainEvent(order: OrderRef, entry: OrderTimelineEntry): Domai
       actorType: entry.actor.type,
       courierId: entry.actor.type === "courier" ? entry.actor.id : null,
       reasonCode: entry.reasonCode,
+      foodCostPaidBy: entry.payload.foodCostPaidBy ?? null,
       totalCents: order.totalCents,
       occurredAt: entry.occurredAt.toISOString(),
     },

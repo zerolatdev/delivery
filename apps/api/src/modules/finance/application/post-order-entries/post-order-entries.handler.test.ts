@@ -30,7 +30,7 @@ describe("PostOrderEntries", () => {
 
   const fixTerms = (subtotal: number) =>
     terms.insertIfAbsent(createOrderTerms({ orderId, storeId: uuidv7(), subtotal: usd(subtotal), deliveryFee: usd(300), commissionBps: 1000 }));
-  const fact = (type: OrderMoneyFact["type"], by: string | null = courierId): OrderMoneyFact => ({ type, orderId, courierId: by, occurredAt });
+  const fact = (type: "picked_up" | "delivered", by: string | null = courierId): OrderMoneyFact => ({ type, orderId, courierId: by, occurredAt });
   const owes = (cents: number) => ({ side: "owes", amount: usd(cents) });
 
   it("al recoger queda a favor del repartidor; al entregar debe la comisión", async () => {

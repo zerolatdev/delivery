@@ -1,11 +1,14 @@
+import type { FoodCostPayer } from "@delivery/shared";
 import { JournalEntry, type JournalKind, type JournalLine } from "../../domain/journal-entry.js";
-import { deliveredLines, pickedUpLines } from "../../domain/order-postings.js";
+import { deliveredLines, failedLines, pickedUpLines } from "../../domain/order-postings.js";
 import type { OrderTerms } from "../../domain/order-terms.js";
 import type { JournalRepository } from "../../domain/ports/journal.repository.js";
 import type { OrderTermsRepository } from "../../domain/ports/order-terms.repository.js";
 
-export interface OrderMoneyFact {
-  readonly type: "picked_up" | "delivered";
+export type OrderMoneyFact = OrderFactBase &
+  ({ readonly type: "picked_up" | "delivered" } | { readonly type: "failed"; readonly foodCostPaidBy: FoodCostPayer });
+
+interface OrderFactBase {
   readonly orderId: string;
   /** `null` si no lo hizo un repartidor (administración cerró una entrega fallida). */
   readonly courierId: string | null;
@@ -14,15 +17,22 @@ export interface OrderMoneyFact {
 
 interface Posting {
   readonly kind: JournalKind;
-  readonly key: (orderId: string) => string;
-  readonly lines: (terms: OrderTerms, courierId: string) => JournalLine[];
+  readonly idempotencyKey: string;
+  readonly lines: JournalLine[];
 }
 
 const pickupKey = (orderId: string) => `picked-up:${orderId}`;
-const POSTINGS: Readonly<Record<OrderMoneyFact["type"], Posting>> = {
-  picked_up: { kind: "order_picked_up", key: pickupKey, lines: pickedUpLines },
-  delivered: { kind: "order_delivered", key: (id) => `delivered:${id}`, lines: deliveredLines },
-};
+
+function postingFor(fact: OrderMoneyFact, terms: OrderTerms, courierId: string): Posting {
+  switch (fact.type) {
+    case "picked_up":
+      return { kind: "order_picked_up", idempotencyKey: pickupKey(fact.orderId), lines: pickedUpLines(terms, courierId) };
+    case "delivered":
+      return { kind: "order_delivered", idempotencyKey: `delivered:${fact.orderId}`, lines: deliveredLines(terms, courierId) };
+    case "failed":
+      return { kind: "delivery_failed", idempotencyKey: `failed:${fact.orderId}`, lines: failedLines(terms, courierId, fact.foodCostPaidBy) };
+  }
+}
 
 /**
  * Asienta el dinero de cada hecho del pedido, una vez por hecho y sin depender del orden de llegada.
@@ -44,18 +54,15 @@ export class PostOrderEntries {
     const courierId = fact.courierId ?? (await this.journal.courierOfEntry(pickupKey(orderId)));
     if (!courierId) throw new Error(`No se sabe qué repartidor recogió el pedido ${orderId}`);
 
-    const posting = POSTINGS[fact.type];
-    const lines = posting.lines(terms, courierId);
-    if (lines.length === 0) return;
+    const posting = postingFor(fact, terms, courierId);
+    if (posting.lines.length === 0) return;
     const entry = JournalEntry.create({
       id: this.newId(),
-      kind: posting.kind,
-      idempotencyKey: posting.key(orderId),
+      ...posting,
       orderId,
       note: null,
       createdBy: null,
       occurredAt,
-      lines,
     });
     if (!entry.ok) throw new Error(`Asiento inválido del pedido ${orderId}: ${entry.error.message}`);
     await this.journal.append(entry.value);

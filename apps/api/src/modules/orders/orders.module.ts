@@ -14,6 +14,7 @@ import { ListOrders } from "./application/list-orders/list-orders.handler.js";
 import { MerchantOrderAction } from "./application/merchant-order-action/merchant-order-action.handler.js";
 import { OrderCommandRunner } from "./application/run-order-command/order-command-runner.js";
 import { PlaceOrder } from "./application/place-order/place-order.handler.js";
+import { ResolveFailure } from "./application/resolve-failure/resolve-failure.handler.js";
 import { QuoteCheckout } from "./application/quote-checkout/quote-checkout.handler.js";
 import type { OrderId } from "./domain/order.js";
 import type { OrderCommand } from "./domain/order-status.js";
@@ -86,6 +87,7 @@ import { ok } from "../../shared-kernel/index.js";
       useFactory: (stores: MerchantStoreLookup, runner: OrderCommandRunner) => new MerchantOrderAction(stores, runner),
     },
     { provide: CancelOrder, inject: [OrderCommandRunner], useFactory: (runner: OrderCommandRunner) => new CancelOrder(runner) },
+    { provide: ResolveFailure, inject: [OrderCommandRunner], useFactory: (runner: OrderCommandRunner) => new ResolveFailure(runner) },
     {
       provide: ExpireUnansweredOrders,
       inject: [ORDER_REPOSITORY, OrderCommandRunner],

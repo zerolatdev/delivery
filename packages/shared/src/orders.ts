@@ -253,6 +253,17 @@ export type MerchantCancelOrderRequest = z.infer<typeof merchantCancelOrderReque
 export const adminCancelOrderRequestSchema = z.object({ reasonCode: adminCancelReasonSchema, note });
 export type AdminCancelOrderRequest = z.infer<typeof adminCancelOrderRequestSchema>;
 
+/** Quién asume la comida que el repartidor ya pagó: el comercio le devolvió el dinero, o la plataforma. */
+export const foodCostPayerSchema = z.enum(["platform", "merchant"]);
+export type FoodCostPayer = z.infer<typeof foodCostPayerSchema>;
+
+/** POST /v1/admin/orders/:id/resolve-failure: cierra una entrega fallida; la nota queda como prueba. */
+export const resolveFailureRequestSchema = z.discriminatedUnion("resolution", [
+  z.object({ resolution: z.literal("DELIVERED"), note }),
+  z.object({ resolution: z.literal("CANCELLED"), foodCostPaidBy: foodCostPayerSchema, note }),
+]);
+export type ResolveFailureRequest = z.infer<typeof resolveFailureRequestSchema>;
+
 /** POST /v1/courier/orders/:id/deliver. */
 export const confirmDeliveryRequestSchema = z.object({ cashCollected: moneySchema.optional() });
 export type ConfirmDeliveryRequest = z.infer<typeof confirmDeliveryRequestSchema>;
