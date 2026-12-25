@@ -17,8 +17,11 @@ import { deliveries, deliveryEvents } from "./dispatch.schema.js";
 type Row = typeof deliveries.$inferSelect;
 
 function toDelivery(row: Row): Delivery {
-  const cash = Money.fromCents(row.cashToCollectCents);
-  if (!cash.ok) throw new Error(`Monto inválido en la entrega ${row.id}`);
+  const money = (cents: number): Money => {
+    const result = Money.fromCents(cents);
+    if (!result.ok) throw new Error(`Monto inválido en la entrega ${row.id}`);
+    return result.value;
+  };
   return Delivery.restore({
     id: row.id,
     orderId: row.orderId,
@@ -31,7 +34,8 @@ function toDelivery(row: Row): Delivery {
       street: row.dropoffStreet,
       neighborhood: row.dropoffNeighborhood,
     },
-    cashToCollect: cash.value,
+    cashToCollect: money(row.cashToCollectCents),
+    merchantPayout: row.merchantPayoutCents === null ? null : money(row.merchantPayoutCents),
     status: row.status,
     courierId: row.courierId,
     version: row.version,
@@ -115,6 +119,7 @@ export class DrizzleDeliveryRepository implements DeliveryRepository {
         dropoffStreet: s.dropoff.street,
         dropoffNeighborhood: s.dropoff.neighborhood,
         cashToCollectCents: s.cashToCollect.cents,
+        merchantPayoutCents: s.merchantPayout?.cents ?? null,
         status: s.status,
         courierId: s.courierId,
         version: s.version,

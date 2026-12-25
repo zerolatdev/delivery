@@ -16,6 +16,7 @@ const input: OpenDeliveryInput = {
   pickup: must(GeoPoint.create(-4.8686, -79.1325)),
   dropoff: { location: must(GeoPoint.create(-4.87, -79.13)), reference: "Casa verde", street: null, neighborhood: "Central" },
   cashToCollect: must(Money.fromCents(1250)),
+  merchantPayout: must(Money.fromCents(1080)),
 };
 const ana = "courier-ana";
 const luis = "courier-luis";

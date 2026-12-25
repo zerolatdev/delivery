@@ -9,6 +9,9 @@ export interface OrderDeliveryDetails {
   readonly storeName: string;
   /** Pago en efectivo: el repartidor cobra el total del pedido. */
   readonly cashToCollect: Money;
+  /** Comida, sin envío. */
+  readonly subtotal: Money;
+  readonly deliveryFee: Money;
   readonly dropoff: {
     readonly location: GeoPoint;
     readonly reference: string;

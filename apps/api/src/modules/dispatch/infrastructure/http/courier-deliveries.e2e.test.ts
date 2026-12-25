@@ -82,11 +82,14 @@ describe("entregas disponibles y aceptar (primero que acepta)", () => {
     const ana = await courierOnDuty();
     const listed = availableDeliveriesResponseSchema.parse((await available(ana).expect(200)).body).deliveries.find((d) => d.id === deliveryId);
     expect(listed).toMatchObject({ merchantName: "Asadero El Cerro", dropoffNeighborhood: "Central", cashToCollect: { cents: totalCents } });
+    // Comida $5,00 con 10 % de comisión: el repartidor paga $4,50 al local.
+    expect(listed!.merchantPayout).toEqual({ cents: 450, currency: "USD" });
     expect(listed!.distanceMeters).toBeGreaterThan(0);
     expect(JSON.stringify(listed)).not.toContain(market.dropoff.reference);
 
     const res = courierDeliveryResponseSchema.parse((await accept(ana, deliveryId).expect(200)).body);
     expect(res.delivery).toMatchObject({ id: deliveryId, orderId, status: "ASSIGNED", dropoff: { reference: market.dropoff.reference } });
+    expect(res.delivery!.merchantPayout).toEqual({ cents: 450, currency: "USD" });
     expect((await http().get("/v1/courier/me/delivery").set(ana.auth).expect(200)).body.delivery.id).toBe(deliveryId);
 
     // El pedido queda anotado en su línea de tiempo (D3: dispatch avisa a orders por su fachada).

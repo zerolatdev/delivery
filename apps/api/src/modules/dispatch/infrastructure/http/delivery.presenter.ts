@@ -15,6 +15,7 @@ export function toAvailableDelivery(delivery: Delivery): AvailableDelivery {
     dropoffNeighborhood: s.dropoff.neighborhood,
     distanceMeters: straightLineMeters(s.pickup, s.dropoff.location),
     cashToCollect: money(s.cashToCollect.cents),
+    merchantPayout: s.merchantPayout && money(s.merchantPayout.cents),
     openedAt: s.openedAt.toISOString(),
   };
 }
@@ -35,6 +36,7 @@ export function toActiveDelivery(delivery: Delivery): ActiveDelivery {
       neighborhood: s.dropoff.neighborhood,
     },
     cashToCollect: money(s.cashToCollect.cents),
+    merchantPayout: s.merchantPayout && money(s.merchantPayout.cents),
     assignedAt: s.assignedAt.toISOString(),
     pickedUpAt: s.pickedUpAt?.toISOString() ?? null,
   };

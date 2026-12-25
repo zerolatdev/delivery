@@ -35,7 +35,7 @@ describe("DrizzleDeliveryRepository (PGlite + PostGIS)", () => {
   const inTx = <T>(work: () => Promise<T>) =>
     uow.run(async () => ok(await work())).then((r) => must(r));
 
-  const newDelivery = (openedAt = t0) =>
+  const newDelivery = (openedAt = t0, merchantPayout: Money | null = must(Money.fromCents(1080))) =>
     Delivery.open(
       {
         id: uuidv7(),
@@ -45,6 +45,7 @@ describe("DrizzleDeliveryRepository (PGlite + PostGIS)", () => {
         pickup: must(GeoPoint.create(-4.8686, -79.1325)),
         dropoff: { location: must(GeoPoint.create(-4.87, -79.13)), reference: "Casa verde", street: "Calle 12 de Febrero", neighborhood: "Central" },
         cashToCollect: must(Money.fromCents(1250)),
+        merchantPayout,
       },
       openedAt,
     );
@@ -66,6 +67,13 @@ describe("DrizzleDeliveryRepository (PGlite + PostGIS)", () => {
     uow = new DrizzleUnitOfWork(db);
   });
   afterAll(() => close());
+
+  it("conserva lo que se paga al local; una entrega antigua queda en null", async () => {
+    const current = await stored();
+    const legacy = await stored(newDelivery(t0, null));
+    expect((await repo.findById(current.state.id))!.state.merchantPayout?.cents).toBe(1080);
+    expect((await repo.findById(legacy.state.id))!.state.merchantPayout).toBeNull();
+  });
 
   it("guarda y lee la entrega con puntos, dirección y efectivo", async () => {
     const delivery = await stored();

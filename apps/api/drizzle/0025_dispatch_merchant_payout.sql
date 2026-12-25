@@ -1,0 +1,2 @@
+ALTER TABLE "dispatch"."deliveries" ADD COLUMN "merchant_payout_cents" integer;--> statement-breakpoint
+ALTER TABLE "dispatch"."deliveries" ADD CONSTRAINT "deliveries_payout_ck" CHECK ("dispatch"."deliveries"."merchant_payout_cents" >= 0);
