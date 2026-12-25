@@ -11,6 +11,11 @@ export class InMemoryJournalRepository implements JournalRepository {
     return "inserted";
   }
 
+  async courierOfEntry(idempotencyKey: string): Promise<string | null> {
+    const entry = this.entries.find((e) => e.state.idempotencyKey === idempotencyKey);
+    return entry?.state.lines.find((l) => l.account.kind === "courier_balance")?.account.ownerId ?? null;
+  }
+
   async courierBalance(courierId: string): Promise<CourierBalance> {
     const lines = this.entries.flatMap((e) => e.state.lines).filter((l) => l.account.ownerId === courierId);
     const sum = (direction: "debit" | "credit") => Money.sum(lines.filter((l) => l.direction === direction).map((l) => l.amount));

@@ -41,6 +41,7 @@ journalRepositoryContract("InMemoryJournalRepository", async () => new InMemoryJ
 journalRepositoryContract("DrizzleJournalRepository (PGlite)", async () => ({
   append,
   courierBalance: (id) => repo.courierBalance(id),
+  courierOfEntry: (key) => repo.courierOfEntry(key),
 }));
 
 describe("DrizzleJournalRepository: garantías de la base", () => {

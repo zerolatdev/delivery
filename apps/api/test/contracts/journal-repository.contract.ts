@@ -65,6 +65,8 @@ export function journalRepositoryContract(name: string, setup: () => Promise<Jou
       const key = `picked-up:${uuidv7()}`;
       expect(await repo.append(journalEntryFixture(pickupLines(courier), key))).toBe("inserted");
       expect(await repo.append(journalEntryFixture(pickupLines(courier), key))).toBe("duplicate");
+      expect(await repo.courierOfEntry(key)).toBe(courier);
+      expect(await repo.courierOfEntry("picked-up:otro")).toBeNull();
       expect(await repo.courierBalance(courier)).toEqual({ side: "in_favor", amount: usd(1080) });
     });
   });
