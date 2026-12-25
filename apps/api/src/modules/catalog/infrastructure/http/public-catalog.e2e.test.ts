@@ -3,7 +3,7 @@ import { Test } from "@nestjs/testing";
 import { merchantStoreResponseSchema, storeListResponseSchema, storeMenuResponseSchema } from "@delivery/shared";
 import request from "supertest";
 import { v7 as uuidv7 } from "uuid";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { FakeAccessTokenVerifier } from "../../../../../test/fakes/fake-access-token-verifier.js";
 import { createTestDb } from "../../../../../test/test-db.js";
 import { AppModule } from "../../../../app.module.js";
@@ -12,6 +12,7 @@ import { ENV } from "../../../../platform/config/index.js";
 import { DB, type Db } from "../../../../platform/db/index.js";
 import { ACCESS_TOKEN_VERIFIER } from "../../../identity/domain/ports/access-token-verifier.js";
 import { accountRoles, accounts } from "../../../identity/infrastructure/persistence/identity.schema.js";
+import { MENU_REPOSITORY, type MenuRepository } from "../../domain/ports/menu.repository.js";
 
 const env = loadEnv({
   DATABASE_URL: "postgresql://u:p@localhost:5432/postgres",
@@ -108,6 +109,35 @@ describe("/v1/stores (público)", () => {
     const menu = storeMenuResponseSchema.parse(res.body);
     expect(menu.store).toMatchObject({ id, isOpen: true });
     expect(menu.categories.map((c) => [c.name, c.products.length])).toEqual([["Platos", 1]]);
+  });
+
+  it("si el menú no cambió responde 304 sin leer los productos", async () => {
+    const { id } = await store("Con caché");
+    const first = await http().get(`/v1/stores/${id}/menu`);
+    const etag = first.headers.etag as string;
+
+    const products = vi.spyOn(app.get<MenuRepository>(MENU_REPOSITORY), "listLiveProducts");
+    const again = await http().get(`/v1/stores/${id}/menu`).set("If-None-Match", etag);
+    expect([again.status, again.text, products.mock.calls.length]).toEqual([304, "", 0]);
+    products.mockRestore();
+    expect(first.headers["cache-control"]).toBe("no-cache");
+  });
+
+  it("un cambio en el menú, el perfil o la apertura invalida la copia guardada", async () => {
+    const { id, auth } = await store("Cambia");
+    const menu = (etag = "") => http().get(`/v1/stores/${id}/menu`).set("If-None-Match", etag);
+    const profile = { name: "Cambia", description: null, location: zumba, prepTimeMinutes: 45, minimumOrderCents: null };
+    const changes = [
+      () => http().put(`/v1/merchant/categories/${uuidv7()}`).set(auth).send({ name: "Bebidas", sortOrder: 2, visible: true }),
+      () => http().put("/v1/merchant/store").set(auth).send(profile),
+      () => http().put("/v1/merchant/store/pause").set(auth).send({ minutes: 30 }),
+    ];
+    for (const change of changes) {
+      const { etag } = (await menu()).headers;
+      expect((await menu(etag)).status).toBe(304);
+      expect((await change()).status).toBeLessThan(300);
+      expect((await menu(etag)).status).toBe(200);
+    }
   });
 
   it("un comercio en borrador o un id inválido responde 404", async () => {
