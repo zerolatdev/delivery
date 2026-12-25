@@ -37,6 +37,19 @@ export class Money {
     return Money.checked(this.cents * quantity);
   }
 
+  /** Quien llama garantiza que alcanza: quedar en negativo es un bug, no un error de negocio. */
+  subtract(other: Money): Money {
+    if (this.isLessThan(other)) throw new RangeError("La resta quedaría en negativo");
+    return Money.checked(this.cents - other.cents);
+  }
+
+  /** Porcentaje en puntos básicos enteros (1000 = 10 %); medio centavo se redondea hacia arriba. */
+  percentBps(bps: number): Money {
+    if (!Number.isInteger(bps) || bps < 0 || bps > 10_000) throw new RangeError(`Puntos básicos inválidos: ${bps}`);
+    const scaled = Money.checked(this.cents * bps + 5_000).cents;
+    return Money.checked(Math.floor(scaled / 10_000));
+  }
+
   isZero(): boolean {
     return this.cents === 0;
   }
