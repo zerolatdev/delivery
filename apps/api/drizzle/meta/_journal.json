@@ -169,6 +169,13 @@
       "when": 1798218833563,
       "tag": "0023_finance_journal",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798218993996,
+      "tag": "0024_finance_order_terms",
+      "breakpoints": true
     }
   ]
 }
