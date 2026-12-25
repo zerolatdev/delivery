@@ -21,7 +21,8 @@ export async function createDriverTestDb(): Promise<{ db: Db; close(): Promise<v
   await runMigrations(drizzle({ client: pglite }));
   const server = new PGLiteSocketServer({ db: pglite, host: "127.0.0.1", port: 0 });
   await server.start();
-  const client = createDbClient(`postgresql://postgres@${server.getServerConn()}/postgres`);
+  // PGlite es de una sola sesión: con más conexiones en el pool, las consultas simultáneas fallan.
+  const client = createDbClient(`postgresql://postgres@${server.getServerConn()}/postgres?max=1`);
   return {
     db: client.db,
     close: async () => {
