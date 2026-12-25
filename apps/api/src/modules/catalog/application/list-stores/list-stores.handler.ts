@@ -19,10 +19,8 @@ export class ListStores {
 
   async execute(customerPoint: GeoPoint): Promise<ListedStore[]> {
     const stores = await this.stores.listActive();
-    // Pocos comercios en Zumba: una cotización por comercio basta. Revisar si pasan de ~50.
-    const listed = await Promise.all(
-      stores.map(async (store) => ({ store, deliveryFeeCents: await this.fees.feeCents(store.location, customerPoint) })),
-    );
+    const fees = await this.fees.feesCents(stores.map((s) => s.location), customerPoint);
+    const listed = stores.map((store, i) => ({ store, deliveryFeeCents: fees[i] ?? null }));
     const now = this.now();
     const open = (s: Store) => (storeAvailability(s, now).isOpen ? 0 : 1);
     return listed.sort((a, b) => open(a.store) - open(b.store));

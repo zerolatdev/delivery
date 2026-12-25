@@ -11,11 +11,16 @@ export class QuoteDeliveryFee {
   constructor(private readonly areas: ServiceAreaRepository) {}
 
   async execute(pickup: GeoPoint, dropoff: GeoPoint): Promise<Result<DeliveryQuote, CoverageError>> {
-    const [dropoffArea, pickupArea] = await Promise.all([
-      this.areas.findActiveCovering(dropoff),
-      this.areas.findActiveCovering(pickup),
-    ]);
-    if (!dropoffArea || !pickupArea) return err(outsideServiceArea());
-    return dropoffArea.quote(pickup, dropoff);
+    const [quote] = await this.executeMany([pickup], dropoff);
+    return quote!;
+  }
+
+  /** Varios orígenes hacia un destino con una sola consulta; un resultado por origen, en el mismo orden. */
+  async executeMany(pickups: readonly GeoPoint[], dropoff: GeoPoint): Promise<Result<DeliveryQuote, CoverageError>[]> {
+    if (pickups.length === 0) return [];
+    const [dropoffArea, ...pickupAreas] = await this.areas.findActiveCoveringMany([dropoff, ...pickups]);
+    return pickups.map((pickup, i) =>
+      dropoffArea && pickupAreas[i] ? dropoffArea.quote(pickup, dropoff) : err(outsideServiceArea()),
+    );
   }
 }

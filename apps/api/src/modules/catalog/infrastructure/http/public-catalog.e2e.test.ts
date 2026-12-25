@@ -1,9 +1,10 @@
+import type { PGlite } from "@electric-sql/pglite";
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import { merchantStoreResponseSchema, storeListResponseSchema, storeMenuResponseSchema } from "@delivery/shared";
 import request from "supertest";
 import { v7 as uuidv7 } from "uuid";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { FakeAccessTokenVerifier } from "../../../../../test/fakes/fake-access-token-verifier.js";
 import { createTestDb } from "../../../../../test/test-db.js";
 import { AppModule } from "../../../../app.module.js";
@@ -95,6 +96,23 @@ describe("/v1/stores (público)", () => {
     const { id } = await store("Lejano");
     const res = await http().get("/v1/stores").query(loja);
     expect(storeListResponseSchema.parse(res.body).stores.find((s) => s.id === id)?.deliveryFeeCents).toBeNull();
+  });
+
+  it("listar más comercios no agrega consultas a la base", async () => {
+    const client = (db as unknown as { $client: PGlite }).$client;
+    const queriesToList = async () => {
+      const spy = vi.spyOn(client, "query");
+      expect((await http().get("/v1/stores").query(zumba)).status).toBe(200);
+      const count = spy.mock.calls.length;
+      spy.mockRestore();
+      return count;
+    };
+    await store("Uno");
+    const before = await queriesToList();
+    await store("Dos");
+    await store("Tres");
+    expect(before).toBeGreaterThan(0);
+    expect(await queriesToList()).toBe(before);
   });
 
   it("exige un punto válido", async () => {

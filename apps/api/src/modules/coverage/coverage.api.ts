@@ -8,6 +8,8 @@ export interface CoverageApi {
   isInsideServiceArea(point: GeoPoint): Promise<boolean>;
   /** Lo consume orders en el checkout; el pedido congela la tarifa cotizada. */
   quoteDeliveryFee(pickup: GeoPoint, dropoff: GeoPoint): Promise<Result<DeliveryQuote, CoverageError>>;
+  /** Lo consume catalog en el listado: un resultado por origen, en el mismo orden y con una sola consulta. */
+  quoteDeliveryFees(pickups: readonly GeoPoint[], dropoff: GeoPoint): Promise<Result<DeliveryQuote, CoverageError>[]>;
 }
 
 export const COVERAGE_API = Symbol("COVERAGE_API");
