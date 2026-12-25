@@ -20,7 +20,7 @@ const terms = createOrderTerms({
   commissionBps: 1000,
 });
 
-export function journalEntryFixture(lines: JournalLine[], idempotencyKey: string = uuidv7()): JournalEntry {
+export function journalEntryFixture(lines: JournalLine[], idempotencyKey: string = uuidv7(), occurredAt = new Date("2026-12-25T17:00:00.000Z")): JournalEntry {
   const entry = JournalEntry.create({
     id: uuidv7(),
     kind: "order_picked_up",
@@ -28,7 +28,7 @@ export function journalEntryFixture(lines: JournalLine[], idempotencyKey: string
     orderId: terms.orderId,
     note: null,
     createdBy: null,
-    occurredAt: new Date("2026-12-25T17:00:00.000Z"),
+    occurredAt,
     lines,
   });
   if (!entry.ok) throw new Error(entry.error.message);
@@ -58,6 +58,21 @@ export function journalRepositoryContract(name: string, setup: () => Promise<Jou
       await repo.append(journalEntryFixture(deliveredLines(terms, courier)));
       expect(await repo.courierBalance(courier)).toEqual({ side: "owes", amount: usd(120) });
       expect(await repo.courierBalance(other)).toEqual({ side: "in_favor", amount: usd(1080) });
+    });
+
+    it("lista los movimientos del repartidor, el más reciente primero y con límite", async () => {
+      const courier = uuidv7();
+      const at = (minute: number) => new Date(Date.UTC(2026, 11, 25, 17, minute));
+      await repo.append(journalEntryFixture(deliveredLines(terms, courier), uuidv7(), at(30)));
+      await repo.append(journalEntryFixture(pickupLines(courier), uuidv7(), at(10)));
+      await repo.append(journalEntryFixture(pickupLines(uuidv7()), uuidv7(), at(40)));
+      const movements = await repo.courierMovements(courier, 10);
+      expect(movements.map((m) => [m.direction, m.amount.cents, m.occurredAt])).toEqual([
+        ["debit", 1200, at(30)],
+        ["credit", 1080, at(10)],
+      ]);
+      expect(movements[0]).toMatchObject({ orderId: terms.orderId, kind: "order_picked_up" });
+      expect(await repo.courierMovements(courier, 1)).toHaveLength(1);
     });
 
     it("una clave repetida no duplica dinero", async () => {

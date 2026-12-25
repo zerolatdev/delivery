@@ -42,6 +42,7 @@ journalRepositoryContract("DrizzleJournalRepository (PGlite)", async () => ({
   append,
   courierBalance: (id) => repo.courierBalance(id),
   courierOfEntry: (key) => repo.courierOfEntry(key),
+  courierMovements: (id, limit) => repo.courierMovements(id, limit),
 }));
 
 describe("DrizzleJournalRepository: garantías de la base", () => {
