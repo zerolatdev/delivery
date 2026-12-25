@@ -137,6 +137,22 @@ describe("OutboxRelay (PGlite)", () => {
     expect(await r.drainOnce()).toBe(0);
   });
 
+  it("por defecto reintenta unos tres días antes de descartar, y avisa una vez al décimo fallo", async () => {
+    await append(event("a"));
+    const r = relay([failing()]);
+    const start = now.getTime();
+    let alertedAfterMs = 0;
+    for (let i = 1; !(await rows())[0]!.dead; i++) {
+      expect(await r.drainOnce()).toBe(1);
+      if (i === 10) alertedAfterMs = now.getTime() - start;
+      expect(logger.error).toHaveBeenCalledTimes(i < 10 ? 0 : i < 84 ? 1 : 2);
+      if (i < 84) advance(60 * 60_000 < 1_000 * 2 ** (i - 1) ? 60 * 60_000 : 1_000 * 2 ** (i - 1));
+    }
+    expect((await rows())[0]!.attempts).toBe(84);
+    expect(alertedAfterMs / 60_000).toBeCloseTo(8.5, 1);
+    expect((now.getTime() - start) / 3_600_000).toBeCloseTo(72, 0);
+  });
+
   it("el inbox evita repetir el efecto de un suscriptor que ya terminó", async () => {
     await append(event("a"));
     const r = relay([recorder("test.first"), failing()], { backoffBaseMs: 10 });
@@ -195,6 +211,13 @@ describe("OutboxRelay (PGlite)", () => {
     advance(61_000);
     expect(await r.checkBacklog()).toBeGreaterThan(60_000);
     expect(logger.warn).toHaveBeenCalledWith(expect.objectContaining({ oldestPendingAgeMs: expect.any(Number) }), expect.any(String));
+    // El relay consulta cada 2 s: el aviso se repite cada 5 min, no en cada vuelta.
+    advance(2_000);
+    await r.checkBacklog();
+    expect(logger.warn).toHaveBeenCalledTimes(1);
+    advance(5 * 60_000);
+    await r.checkBacklog();
+    expect(logger.warn).toHaveBeenCalledTimes(2);
   });
 
   it("start/stop: el bucle publica y se detiene limpio sin esperar el intervalo", async () => {

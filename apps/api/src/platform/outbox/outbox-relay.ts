@@ -13,16 +13,22 @@ export interface RelayConfig {
   readonly backoffMaxMs: number;
   /** Edad del pendiente más viejo a partir de la cual se loguea warn ("relay detenido"). */
   readonly staleAfterMs: number;
+  /** Cada cuánto se repite ese aviso mientras siga el atraso. */
+  readonly staleWarnEveryMs: number;
+  /** Fallos seguidos a partir de los cuales el log pasa de warn a error, una sola vez: ya no parece pasajero. */
+  readonly alertAfterAttempts: number;
 }
 
 export const DEFAULT_RELAY_CONFIG: RelayConfig = {
   batchSize: 50,
   pollIntervalMs: 2_000,
-  maxAttempts: 10,
+  maxAttempts: 84,
   leaseMs: 30_000,
   backoffBaseMs: 1_000,
-  backoffMaxMs: 5 * 60_000,
+  backoffMaxMs: 60 * 60_000,
   staleAfterMs: 60_000,
+  staleWarnEveryMs: 5 * 60_000,
+  alertAfterAttempts: 10,
 };
 
 export interface RelayLogger {
@@ -44,6 +50,7 @@ type OutboxRow = typeof outboxEvents.$inferSelect;
 /** Publica los eventos del outbox a los suscriptores en proceso. Entrega "al menos una vez". */
 export class OutboxRelay {
   private running = false;
+  private lastStaleWarnAt = Number.NEGATIVE_INFINITY;
   private wake: (() => void) | null = null;
   private loop: Promise<void> | null = null;
 
@@ -62,8 +69,13 @@ export class OutboxRelay {
       .select({ oldest: min(outboxEvents.occurredAt) })
       .from(outboxEvents)
       .where(and(isNull(outboxEvents.publishedAt), isNull(outboxEvents.deadAt)));
-    const age = row?.oldest ? this.deps.now().getTime() - new Date(row.oldest).getTime() : 0;
-    if (age > this.deps.config.staleAfterMs) this.deps.logger.warn({ oldestPendingAgeMs: age }, "outbox: eventos pendientes sin publicar");
+    const now = this.deps.now().getTime();
+    const age = row?.oldest ? now - new Date(row.oldest).getTime() : 0;
+    const { staleAfterMs, staleWarnEveryMs } = this.deps.config;
+    if (age > staleAfterMs && now - this.lastStaleWarnAt >= staleWarnEveryMs) {
+      this.lastStaleWarnAt = now;
+      this.deps.logger.warn({ oldestPendingAgeMs: age }, "outbox: eventos pendientes sin publicar");
+    }
     return age;
   }
 
@@ -161,7 +173,7 @@ export class OutboxRelay {
 
   private async fail(row: OutboxRow, error: unknown): Promise<void> {
     const now = this.deps.now();
-    const { backoffBaseMs, backoffMaxMs, maxAttempts } = this.deps.config;
+    const { backoffBaseMs, backoffMaxMs, maxAttempts, alertAfterAttempts } = this.deps.config;
     const attempts = row.attempts + 1;
     const dead = attempts >= maxAttempts;
     const delay = Math.min(backoffMaxMs, backoffBaseMs * 2 ** row.attempts);
@@ -177,6 +189,7 @@ export class OutboxRelay {
       .where(inArray(outboxEvents.id, [row.id]));
     const log = { eventId: row.id, type: row.type, attempts, err: describe(error) };
     if (dead) this.deps.logger.error(log, "outbox: evento descartado tras agotar reintentos");
+    else if (attempts === alertAfterAttempts) this.deps.logger.error(log, "outbox: evento atascado, sigue reintentándose");
     else this.deps.logger.warn(log, "outbox: falló la entrega, se reintentará");
   }
 }
