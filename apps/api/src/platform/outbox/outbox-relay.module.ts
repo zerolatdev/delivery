@@ -12,6 +12,8 @@ import type { Env } from "../config/env.js";
 import { DbExecutor, UNIT_OF_WORK, type UnitOfWork } from "../db/index.js";
 import { LOGGER } from "../logger/index.js";
 import { EVENT_SUBSCRIBERS, type EventSubscriber } from "./event-subscriber.js";
+import { FailedEvents } from "./failed-events.js";
+import { FailedEventsController } from "./failed-events.controller.js";
 import { DEFAULT_RELAY_CONFIG, OutboxRelay, type RelayLogger } from "./outbox-relay.js";
 import { OutboxRetention } from "./outbox-retention.js";
 
@@ -39,11 +41,17 @@ export class OutboxRelayModule implements OnApplicationBootstrap, OnModuleDestro
     return {
       module: OutboxRelayModule,
       imports: options.imports ?? [],
+      controllers: [FailedEventsController],
       providers: [
         {
           provide: EVENT_SUBSCRIBERS,
           inject: [...options.subscribers],
           useFactory: (...subscribers: (EventSubscriber | EventSubscriber[])[]) => subscribers.flat(),
+        },
+        {
+          provide: FailedEvents,
+          inject: [DbExecutor],
+          useFactory: (executor: DbExecutor) => new FailedEvents(executor, () => new Date()),
         },
         {
           provide: OutboxRetention,

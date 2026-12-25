@@ -112,6 +112,21 @@ describe("OutboxRelay (PGlite)", () => {
     expect((await rows())[0]?.attempts).toBe(2);
   });
 
+  it("un fallo de base de datos no guarda los valores de la consulta", async () => {
+    await append(event("a"));
+    const query: EventSubscriber = {
+      name: "test.query",
+      eventTypes: ["identity.account_deleted"],
+      handle: async () => {
+        await executor.get().execute(sql`select ${"ana@example.com"}::text from no_existe`);
+      },
+    };
+    await relay([query]).drainOnce();
+    const { last_error } = (await rows())[0]!;
+    expect(last_error).toContain("no_existe");
+    expect(last_error).not.toContain("ana@example.com");
+  });
+
   it("un evento fallido no bloquea a los demás", async () => {
     await append(event("a"), event("b"));
     const flaky: EventSubscriber = {
