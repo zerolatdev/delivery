@@ -108,7 +108,8 @@ export const courierPositions = dispatchSchema.table(
   },
   (t) => [
     primaryKey({ columns: [t.courierId, t.recordedAt] }),
-    index("courier_positions_delivery_idx").on(t.deliveryId, t.recordedAt.desc()),
+    // Mismo orden que `order by recorded_at desc` (NULLS FIRST): así la última posición es la primera del índice.
+    index("courier_positions_delivery_idx").on(t.deliveryId, t.recordedAt.desc().nullsFirst()),
     index("courier_positions_recorded_idx").on(t.recordedAt),
   ],
 );
