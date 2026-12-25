@@ -12,7 +12,8 @@ const envSchema = z.object({
   OUTBOX_RELAY_ENABLED: z.stringbool().optional(),
   OUTBOX_POLL_INTERVAL_MS: z.coerce.number().int().positive().default(2_000),
   OUTBOX_BATCH_SIZE: z.coerce.number().int().positive().max(500).default(50),
-  OUTBOX_MAX_ATTEMPTS: z.coerce.number().int().positive().default(10),
+  // 84 intentos con pausas de hasta una hora: unos tres días antes de darlo por fallido.
+  OUTBOX_MAX_ATTEMPTS: z.coerce.number().int().positive().default(84),
   // Días que se conservan los eventos publicados (la purga corre cada hora junto al relay).
   OUTBOX_RETENTION_DAYS: z.coerce.number().int().positive().default(30),
   // Minutos que tiene el comercio para aceptar un pedido antes de que se cancele solo (decisión P6).
