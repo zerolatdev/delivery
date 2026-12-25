@@ -33,6 +33,17 @@ export const courierCashResponseSchema = z.object({
 });
 export type CourierCashResponse = z.infer<typeof courierCashResponseSchema>;
 
+// ── Comercio ─────────────────────────────────────────────────────────────
+
+/**
+ * GET /v1/merchant/orders/:id/payout: lo que el repartidor le paga al recoger. `null` si aún no se
+ * calcula (unos segundos después de aceptar) o si el pedido no es suyo.
+ */
+export const orderPayoutResponseSchema = z.object({
+  payout: z.object({ subtotal: moneySchema, commission: moneySchema, amount: moneySchema }).nullable(),
+});
+export type OrderPayoutResponse = z.infer<typeof orderPayoutResponseSchema>;
+
 // ── Administración ───────────────────────────────────────────────────────
 
 export const courierBalanceResponseSchema = z.object({ side: cashBalanceSideSchema, balance: moneySchema });

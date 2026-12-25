@@ -141,4 +141,19 @@ describe("pedido en efectivo → asientos", () => {
     expect(await db.select().from(journalEntries).where(eq(journalEntries.orderId, orderId))).toEqual([]);
     expect(await pendingEvents()).toBe(0);
   });
+
+  it("el comercio dueño ve cuánto le paga el repartidor; antes de aceptar o si es ajeno, null", async () => {
+    const payout = async (as: TestAccount, id: string) =>
+      (await request(app.getHttpServer()).get(`/v1/merchant/orders/${id}/payout`).set(as.auth).expect(200)).body.payout;
+    const usd = (cents: number) => ({ cents, currency: "USD" });
+    const { orderId } = await market.placeOrder();
+    expect(await payout(market.merchant, orderId)).toBeNull();
+
+    await market.merchantAction(orderId, "accept", { prepMinutes: 20 });
+    await relay.drainOnce();
+    expect(await payout(market.merchant, orderId)).toEqual({ subtotal: usd(500), commission: usd(50), amount: usd(450) });
+    expect(await payout(await market.account("merchant"), orderId)).toBeNull();
+    expect(await payout(market.merchant, "no-es-un-id")).toBeNull();
+    await request(app.getHttpServer()).get(`/v1/merchant/orders/${orderId}/payout`).set(market.customer.auth).expect(403);
+  });
 });
