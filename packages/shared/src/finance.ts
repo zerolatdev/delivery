@@ -56,3 +56,16 @@ export const recordCourierPaymentRequestSchema = z.object({
   note: z.string().trim().min(1).max(280).optional(),
 });
 export type RecordCourierPaymentRequest = z.infer<typeof recordCourierPaymentRequestSchema>;
+
+export const adjustmentCauseSchema = z.enum(["payment_error", "unrecorded_pickup", "other"]);
+export type AdjustmentCause = z.infer<typeof adjustmentCauseSchema>;
+
+/** POST /v1/admin/finance/couriers/:id/adjustments (Idempotency-Key obligatoria). La nota queda como prueba. */
+export const recordAdjustmentRequestSchema = z.object({
+  /** `credit`: a favor del repartidor; `debit`: aumenta lo que debe. */
+  direction: z.enum(["credit", "debit"]),
+  amount: positiveMoneySchema,
+  cause: adjustmentCauseSchema,
+  note: z.string().trim().min(1).max(280),
+});
+export type RecordAdjustmentRequest = z.infer<typeof recordAdjustmentRequestSchema>;

@@ -3,6 +3,8 @@ import {
   type CourierBalanceResponse,
   type CourierBalancesResponse,
   IDEMPOTENCY_KEY_HEADER,
+  type RecordAdjustmentRequest,
+  recordAdjustmentRequestSchema,
   type RecordCourierPaymentRequest,
   recordCourierPaymentRequestSchema,
 } from "@delivery/shared";
@@ -10,6 +12,7 @@ import { CurrentPrincipal, type Principal, RequireRoles } from "../../../../plat
 import { idempotencyKey, unwrapOrThrow, ZodBody } from "../../../../platform/http/index.js";
 import { Money } from "../../../../shared-kernel/index.js";
 import { ListCourierBalances } from "../../application/list-courier-balances/list-courier-balances.handler.js";
+import { RecordAdjustment } from "../../application/record-adjustment/record-adjustment.handler.js";
 import { RecordCourierPayment } from "../../application/record-courier-payment/record-courier-payment.handler.js";
 import type { CourierBalance } from "../../domain/ports/journal.repository.js";
 
@@ -25,6 +28,7 @@ export class AdminFinanceController {
   constructor(
     private readonly balances: ListCourierBalances,
     private readonly payments: RecordCourierPayment,
+    private readonly adjustments: RecordAdjustment,
   ) {}
 
   @Get("courier-balances")
@@ -46,6 +50,26 @@ export class AdminFinanceController {
       direction: body.direction,
       amount: unwrapOrThrow(Money.fromCents(body.amount.cents)),
       note: body.note ?? null,
+      key: idempotencyKey(key, true),
+    });
+    return toBalance(unwrapOrThrow(result));
+  }
+
+  @Post("couriers/:id/adjustments")
+  @HttpCode(200)
+  async adjust(
+    @CurrentPrincipal() principal: Principal,
+    @Param("id", ParseUUIDPipe) courierId: string,
+    @Headers(IDEMPOTENCY_KEY_HEADER.toLowerCase()) key: string | undefined,
+    @Body(new ZodBody(recordAdjustmentRequestSchema)) body: RecordAdjustmentRequest,
+  ): Promise<CourierBalanceResponse> {
+    const result = await this.adjustments.execute({
+      adminId: principal.accountId,
+      courierId: courierId.toLowerCase(),
+      direction: body.direction,
+      amount: unwrapOrThrow(Money.fromCents(body.amount.cents)),
+      cause: body.cause,
+      note: body.note,
       key: idempotencyKey(key, true),
     });
     return toBalance(unwrapOrThrow(result));

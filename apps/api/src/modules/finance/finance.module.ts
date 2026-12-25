@@ -3,14 +3,17 @@ import { v7 as uuidv7 } from "uuid";
 import { ENV, type Env } from "../../platform/config/index.js";
 import { DbExecutor, UNIT_OF_WORK, type UnitOfWork } from "../../platform/db/index.js";
 import { Money } from "../../shared-kernel/index.js";
+import { IDENTITY_API, type IdentityApi, IdentityModule } from "../identity/index.js";
 import { FixOrderTerms } from "./application/fix-order-terms/fix-order-terms.handler.js";
 import { GetCourierCash } from "./application/get-courier-cash/get-courier-cash.handler.js";
 import { ListCourierBalances } from "./application/list-courier-balances/list-courier-balances.handler.js";
 import { PostEntriesOnOrderMoneyFact } from "./application/post-order-entries/order-money.subscriber.js";
 import { PostOrderEntries } from "./application/post-order-entries/post-order-entries.handler.js";
+import { RecordAdjustment } from "./application/record-adjustment/record-adjustment.handler.js";
 import { CourierEntryRecorder } from "./application/record-courier-payment/courier-entry-recorder.js";
 import { RecordCourierPayment } from "./application/record-courier-payment/record-courier-payment.handler.js";
 import { COMMISSION_RATES, type CommissionRates } from "./domain/ports/commission-rates.js";
+import { COURIER_DIRECTORY, type CourierDirectory } from "./domain/ports/courier-directory.js";
 import { JOURNAL_REPOSITORY, type JournalRepository } from "./domain/ports/journal.repository.js";
 import { ORDER_TERMS_REPOSITORY, type OrderTermsRepository } from "./domain/ports/order-terms.repository.js";
 import { FINANCE_API, type FinanceApi } from "./finance.api.js";
@@ -24,6 +27,7 @@ import { DrizzleOrderTermsRepository } from "./infrastructure/persistence/drizzl
 export const FINANCE_SUBSCRIBERS = Symbol("FINANCE_SUBSCRIBERS");
 
 @Module({
+  imports: [IdentityModule],
   controllers: [CourierCashController, AdminFinanceController],
   providers: [
     { provide: COMMISSION_RATES, inject: [DbExecutor], useFactory: (ex: DbExecutor) => new DrizzleCommissionRates(ex) },
@@ -52,6 +56,17 @@ export const FINANCE_SUBSCRIBERS = Symbol("FINANCE_SUBSCRIBERS");
       provide: RecordCourierPayment,
       inject: [CourierEntryRecorder],
       useFactory: (recorder: CourierEntryRecorder) => new RecordCourierPayment(recorder),
+    },
+    {
+      provide: COURIER_DIRECTORY,
+      inject: [IDENTITY_API],
+      useFactory: (identity: IdentityApi): CourierDirectory => ({ isCourier: (id) => identity.isCourier(id) }),
+    },
+    {
+      provide: RecordAdjustment,
+      inject: [CourierEntryRecorder, COURIER_DIRECTORY, JOURNAL_REPOSITORY],
+      useFactory: (recorder: CourierEntryRecorder, couriers: CourierDirectory, journal: JournalRepository) =>
+        new RecordAdjustment(recorder, couriers, journal),
     },
     {
       provide: ListCourierBalances,

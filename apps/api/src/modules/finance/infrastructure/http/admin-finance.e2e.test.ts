@@ -1,6 +1,7 @@
 import type { INestApplication } from "@nestjs/common";
 import { courierBalancesResponseSchema } from "@delivery/shared";
 import { Test } from "@nestjs/testing";
+import { sql } from "drizzle-orm";
 import request from "supertest";
 import { v7 as uuidv7 } from "uuid";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -11,7 +12,7 @@ import { createTestDb } from "../../../../../test/test-db.js";
 import { AppModule } from "../../../../app.module.js";
 import { loadEnv } from "../../../../platform/config/env.js";
 import { ENV } from "../../../../platform/config/index.js";
-import { DB, UNIT_OF_WORK, type UnitOfWork } from "../../../../platform/db/index.js";
+import { DB, type Db, UNIT_OF_WORK, type UnitOfWork } from "../../../../platform/db/index.js";
 import { Money, ok } from "../../../../shared-kernel/index.js";
 import { ACCESS_TOKEN_VERIFIER } from "../../../identity/domain/ports/access-token-verifier.js";
 import { courierAccount, platformAccount } from "../../domain/account.js";
@@ -27,6 +28,7 @@ const env = loadEnv({
 describe("/v1/admin/finance", () => {
   let app: INestApplication;
   let closeDb: () => Promise<void>;
+  let market: Awaited<ReturnType<typeof marketplace>>;
   let admin: TestAccount;
   let customer: TestAccount;
   const tokens = new FakeAccessTokenVerifier();
@@ -66,7 +68,7 @@ describe("/v1/admin/finance", () => {
     app = moduleRef.createNestApplication({ logger: false });
     app.setGlobalPrefix("v1");
     await app.init();
-    const market = await marketplace(app, testDb.db, tokens);
+    market = await marketplace(app, testDb.db, tokens);
     customer = market.customer;
     admin = await market.account("admin");
   });
@@ -113,5 +115,50 @@ describe("/v1/admin/finance", () => {
     await http().post(url).set(admin.auth).send(body).expect(400);
     await pay(courier, "received", 0).expect(400);
     await pay("no-es-un-id", "received", 10).expect(400);
+  });
+
+  describe("ajustes", () => {
+    const adjust = (courier: string, body: object, key = uuidv7()) =>
+      http().post(`/v1/admin/finance/couriers/${courier}/adjustments`).set(admin.auth).set("Idempotency-Key", key).send(body);
+
+    it("corrige un pago mal anotado: se registraron 1800 pero solo entregó 800", async () => {
+      const courier = await courierWith(1800);
+      await pay(courier, "received", 1800).expect(200);
+      const body = { direction: "debit", amount: usd(1000), cause: "payment_error", note: "Se contó mal el efectivo" };
+      expect((await adjust(courier, body).expect(200)).body).toEqual({ side: "owes", balance: usd(1000) });
+    });
+
+    it.each([
+      ["payment_error", "platform_cash"],
+      ["unrecorded_pickup", "failed_delivery_loss"],
+      ["other", "manual_adjustments"],
+    ])("%s tiene como contrapartida %s y guarda quién y por qué", async (cause, counterpart) => {
+      const courier = (await market.account("courier")).id; // sin movimientos previos
+      const res = await adjust(courier, { direction: "credit", amount: usd(1080), cause, note: "Recibo del local" }).expect(200);
+      expect(res.body).toEqual({ side: "in_favor", balance: usd(1080) });
+      const { rows } = (await app.get<Db>(DB).execute(sql`
+        select a.kind, l.direction, e.note, e.created_by from finance.journal_entries e
+        join finance.journal_lines l on l.entry_id = e.id join finance.accounts a on a.id = l.account_id
+        where e.idempotency_key like ${`adjustment:${courier}:%`} and a.kind <> 'courier_balance'`)) as unknown as { rows: unknown[] };
+      expect(rows).toEqual([{ kind: counterpart, direction: "debit", note: "Recibo del local", created_by: admin.id }]);
+    });
+
+    it("rechaza un id que no es de un repartidor y no lo deja como deudor", async () => {
+      const body = { direction: "debit", amount: usd(100), cause: "other", note: "Id equivocado" };
+      for (const id of [customer.id, uuidv7()]) {
+        expect((await adjust(id, body).expect(404)).body.code).toBe("COURIER_NOT_FOUND");
+        expect((await balances()).map((b) => b.courierId)).not.toContain(id);
+      }
+    });
+
+    it("repetir la clave no ajusta dos veces; sin nota o sin rol se rechaza", async () => {
+      const courier = await courierWith(500);
+      const key = uuidv7();
+      const body = { direction: "credit", amount: usd(100), cause: "other", note: "Acuerdo" };
+      await adjust(courier, body, key).expect(200);
+      expect((await adjust(courier, body, key).expect(200)).body).toEqual({ side: "owes", balance: usd(400) });
+      await adjust(courier, { ...body, note: " " }).expect(400);
+      await http().post(`/v1/admin/finance/couriers/${courier}/adjustments`).set(customer.auth).set("Idempotency-Key", key).send(body).expect(403);
+    });
   });
 });

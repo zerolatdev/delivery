@@ -9,6 +9,8 @@ import type {
 export interface IdentityApi {
   /** Registro idempotente: reintentar con los mismos datos converge. */
   registerAccount(cmd: RegisterAccountCommand): Promise<Result<RegisterAccountOutcome, RegisterAccountError>>;
+  /** La cuenta existe y tiene el rol de repartidor, en cualquier estado. */
+  isCourier(accountId: string): Promise<boolean>;
 }
 
 export const IDENTITY_API = Symbol("IDENTITY_API");
