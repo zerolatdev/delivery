@@ -27,11 +27,12 @@ describe("navigationStateOf", () => {
 });
 
 describe("areaOf", () => {
-  it("solo roles aprobados; admin no es un área de la app", () => {
-    expect(areaOf([{ role: "admin", status: "approved" }])).toBeNull();
+  it("solo roles aprobados", () => {
+    expect(areaOf([{ role: "admin", status: "pending" }])).toBeNull();
     expect(areaOf([{ role: "merchant", status: "rejected" }, { role: "courier", status: "approved" }])).toBe("courier");
   });
-  it("con varios roles aprobados, cliente primero", () => {
+  it("con varios roles aprobados, admin primero y luego cliente", () => {
+    expect(areaOf([{ role: "customer", status: "approved" }, { role: "admin", status: "approved" }])).toBe("admin");
     expect(areaOf([{ role: "courier", status: "approved" }, { role: "customer", status: "approved" }])).toBe("customer");
   });
 });

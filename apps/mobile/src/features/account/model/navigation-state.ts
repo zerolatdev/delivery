@@ -1,6 +1,6 @@
 import type { MeResponse, Role } from "@delivery/shared";
 
-export type Area = "customer" | "merchant" | "courier";
+export type Area = "admin" | "customer" | "merchant" | "courier";
 
 export type NavigationState =
   | { kind: "loading" }
@@ -15,8 +15,8 @@ export type NavigationState =
   | { kind: "pending" }
   | { kind: "area"; area: Area };
 
-// Con varios roles aprobados entra al primero; el selector de rol llega cuando exista ese caso.
-const PRIORITY: readonly Area[] = ["customer", "merchant", "courier"];
+// Con varios roles aprobados entra al primero (admin antes: si no, no podría llegar a su área); el selector de rol llega cuando exista ese caso.
+const PRIORITY: readonly Area[] = ["admin", "customer", "merchant", "courier"];
 
 export function areaOf(roles: MeResponse["roles"]): Area | null {
   const approved = new Set<Role>(roles.filter((r) => r.status === "approved").map((r) => r.role));
