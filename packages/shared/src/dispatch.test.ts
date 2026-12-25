@@ -21,6 +21,12 @@ describe("contratos de dispatch", () => {
     expect(availableDeliverySchema.safeParse(delivery).success).toBe(true);
   });
 
+  it("sin monto para el comercio (entrega antigua o copia guardada en el teléfono) queda en null", () => {
+    expect(availableDeliverySchema.parse(delivery).merchantPayout).toBeNull();
+    const merchantPayout = { cents: 1080, currency: "USD" };
+    expect(availableDeliverySchema.parse({ ...delivery, merchantPayout }).merchantPayout).toEqual(merchantPayout);
+  });
+
   it("rechaza distancias negativas o con decimales", () => {
     expect(availableDeliverySchema.safeParse({ ...delivery, distanceMeters: -1 }).success).toBe(false);
     expect(availableDeliverySchema.safeParse({ ...delivery, distanceMeters: 1.5 }).success).toBe(false);

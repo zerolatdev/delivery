@@ -112,6 +112,8 @@ import { ok } from "../../shared-kernel/index.js";
             storeId: s.storeId,
             storeName: s.storeName,
             cashToCollect: s.pricing.total,
+            subtotal: s.pricing.subtotal,
+            deliveryFee: s.pricing.deliveryFee,
             dropoff: { location, reference, street, neighborhood },
           };
         },

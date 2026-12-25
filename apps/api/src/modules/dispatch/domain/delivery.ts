@@ -30,6 +30,8 @@ export interface DeliveryState {
   readonly pickup: GeoPoint;
   readonly dropoff: Dropoff;
   readonly cashToCollect: Money;
+  /** Lo que el repartidor paga al local al recoger; `null` en entregas anteriores a finance. */
+  readonly merchantPayout: Money | null;
   readonly status: DeliveryStatus;
   readonly courierId: string | null;
   /** Sube 1 por transición. El repositorio escribe solo si en la base sigue `version - eventos pendientes`. */
@@ -41,7 +43,7 @@ export interface DeliveryState {
 
 export type OpenDeliveryInput = Pick<
   DeliveryState,
-  "id" | "orderId" | "customerId" | "merchantName" | "pickup" | "dropoff" | "cashToCollect"
+  "id" | "orderId" | "customerId" | "merchantName" | "pickup" | "dropoff" | "cashToCollect" | "merchantPayout"
 >;
 
 type Reason = { readonly reasonCode: string; readonly note?: string | undefined };

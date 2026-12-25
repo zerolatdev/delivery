@@ -24,6 +24,7 @@ export const deliveries = dispatchSchema.table(
     dropoffStreet: text("dropoff_street"),
     dropoffNeighborhood: text("dropoff_neighborhood"),
     cashToCollectCents: integer("cash_to_collect_cents").notNull(),
+    merchantPayoutCents: integer("merchant_payout_cents"),
     /** Solo la escribe DrizzleDeliveryRepository, junto con `delivery_events` (regla 12). */
     status: text("status", { enum: DELIVERY_STATUSES }).notNull(),
     courierId: uuid("courier_id"),
@@ -40,6 +41,7 @@ export const deliveries = dispatchSchema.table(
     uniqueIndex("deliveries_courier_active_uq").on(t.courierId).where(sql`${t.status} in ('ASSIGNED', 'PICKED_UP')`),
     check("deliveries_status_ck", oneOf(t.status, DELIVERY_STATUSES)),
     check("deliveries_cash_ck", sql`${t.cashToCollectCents} >= 0`),
+    check("deliveries_payout_ck", sql`${t.merchantPayoutCents} >= 0`),
     // Abierta = sin repartidor; asignada en adelante = con repartidor (cancelada: cualquiera de los dos).
     check("deliveries_open_no_courier_ck", sql`${t.status} <> 'OPEN' or ${t.courierId} is null`),
     check(

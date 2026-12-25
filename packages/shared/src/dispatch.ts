@@ -24,6 +24,12 @@ export const courierAvailabilityResponseSchema = z.object({
 });
 export type CourierAvailabilityResponse = z.infer<typeof courierAvailabilityResponseSchema>;
 
+/**
+ * Lo que el repartidor paga al local al recoger (comida menos comisión). `null` en entregas anteriores
+ * a este campo; se admite que falte porque el teléfono guarda la entrega en curso para usarla sin señal.
+ */
+const merchantPayoutSchema = moneySchema.nullable().default(null);
+
 // ── Entregas ─────────────────────────────────────────────────────────────
 
 /**
@@ -39,6 +45,7 @@ export const availableDeliverySchema = z.object({
   distanceMeters: z.int().nonnegative(),
   /** Lo que el repartidor cobra al cliente en efectivo. */
   cashToCollect: moneySchema,
+  merchantPayout: merchantPayoutSchema,
   openedAt: z.iso.datetime({ offset: true }),
 });
 export type AvailableDelivery = z.infer<typeof availableDeliverySchema>;
@@ -60,6 +67,7 @@ export const activeDeliverySchema = z.object({
     neighborhood: z.string().nullable(),
   }),
   cashToCollect: moneySchema,
+  merchantPayout: merchantPayoutSchema,
   assignedAt: z.iso.datetime({ offset: true }),
   pickedUpAt: z.iso.datetime({ offset: true }).nullable(),
 });

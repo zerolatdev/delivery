@@ -5,6 +5,7 @@ import { v7 as uuidv7 } from "uuid";
 import { DbExecutor, UNIT_OF_WORK, type UnitOfWork } from "../../platform/db/index.js";
 import { OUTBOX_WRITER, type OutboxWriter } from "../../platform/outbox/index.js";
 import { CATALOG_API, type CatalogApi, CatalogModule } from "../catalog/index.js";
+import { FINANCE_API, type FinanceApi, FinanceModule } from "../finance/index.js";
 import { ORDERS_API, type OrdersApi, OrdersModule } from "../orders/index.js";
 import { AcceptDelivery } from "./application/accept-delivery/accept-delivery.handler.js";
 import { CancelDelivery } from "./application/cancel-delivery/cancel-delivery.handler.js";
@@ -38,7 +39,7 @@ import { DrizzleDeliveryRepository } from "./infrastructure/persistence/drizzle-
 export const DISPATCH_SUBSCRIBERS = Symbol("DISPATCH_SUBSCRIBERS");
 
 @Module({
-  imports: [OrdersModule, CatalogModule],
+  imports: [OrdersModule, CatalogModule, FinanceModule],
   controllers: [CourierAvailabilityController, CourierDeliveriesController, CourierPositionsController, OrderTrackingController],
   providers: [
     {
@@ -49,8 +50,8 @@ export const DISPATCH_SUBSCRIBERS = Symbol("DISPATCH_SUBSCRIBERS");
     { provide: AVAILABILITY_REPOSITORY, inject: [DbExecutor], useFactory: (ex: DbExecutor) => new DrizzleAvailabilityRepository(ex) },
     {
       provide: DELIVERY_SOURCE,
-      inject: [ORDERS_API, CATALOG_API],
-      useFactory: (orders: OrdersApi, catalog: CatalogApi) => new FacadesDeliverySource(orders, catalog),
+      inject: [ORDERS_API, CATALOG_API, FINANCE_API],
+      useFactory: (orders: OrdersApi, catalog: CatalogApi, finance: FinanceApi) => new FacadesDeliverySource(orders, catalog, finance),
     },
     { provide: ORDER_PROGRESS, inject: [ORDERS_API], useFactory: (orders: OrdersApi) => new OrdersApiOrderProgress(orders) },
     {

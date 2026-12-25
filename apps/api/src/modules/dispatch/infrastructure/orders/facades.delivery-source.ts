@@ -1,4 +1,5 @@
 import type { CatalogApi } from "../../../catalog/index.js";
+import type { FinanceApi } from "../../../finance/index.js";
 import type { OrdersApi } from "../../../orders/index.js";
 import type { OpenDeliveryInput } from "../../domain/delivery.js";
 import type { DeliverySource } from "../../domain/ports/delivery-source.js";
@@ -7,6 +8,7 @@ export class FacadesDeliverySource implements DeliverySource {
   constructor(
     private readonly orders: OrdersApi,
     private readonly catalog: CatalogApi,
+    private readonly finance: FinanceApi,
   ) {}
 
   async forOrder(orderId: string): Promise<Omit<OpenDeliveryInput, "id"> | null> {
@@ -14,6 +16,8 @@ export class FacadesDeliverySource implements DeliverySource {
     if (!order) return null;
     const pickup = await this.catalog.storeLocation(order.storeId);
     if (!pickup) return null;
+    const { storeId, subtotal, deliveryFee, cashToCollect: total } = order;
+    const { merchantPayout } = await this.finance.fixOrderTerms({ orderId: order.orderId, storeId, subtotal, deliveryFee, total });
     return {
       orderId: order.orderId,
       customerId: order.customerId,
@@ -21,6 +25,7 @@ export class FacadesDeliverySource implements DeliverySource {
       pickup,
       dropoff: order.dropoff,
       cashToCollect: order.cashToCollect,
+      merchantPayout,
     };
   }
 }

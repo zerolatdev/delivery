@@ -176,6 +176,13 @@
       "when": 1798218993996,
       "tag": "0024_finance_order_terms",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798219085810,
+      "tag": "0025_dispatch_merchant_payout",
+      "breakpoints": true
     }
   ]
 }
