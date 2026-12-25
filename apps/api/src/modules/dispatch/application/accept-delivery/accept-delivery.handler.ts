@@ -4,6 +4,7 @@ import { type DomainError, err, ok, type Result } from "../../../../shared-kerne
 import type { Delivery } from "../../domain/delivery.js";
 import {
   alreadyAssigned,
+  cashLimitReached,
   type CourierOffline,
   courierOffline,
   type DeliveryError,
@@ -12,6 +13,7 @@ import {
   hasActiveDelivery,
 } from "../../domain/errors.js";
 import type { AvailabilityRepository } from "../../domain/ports/availability.repository.js";
+import type { CashEligibility } from "../../domain/ports/cash-eligibility.js";
 import type { DeliveryRepository } from "../../domain/ports/delivery.repository.js";
 import type { OrderProgress } from "../../domain/ports/order-progress.js";
 
@@ -22,6 +24,7 @@ export interface AcceptDeliveryDeps {
   readonly deliveries: DeliveryRepository;
   readonly availability: AvailabilityRepository;
   readonly orders: OrderProgress;
+  readonly cash: CashEligibility;
 }
 
 /**
@@ -32,7 +35,7 @@ export class AcceptDelivery {
   constructor(private readonly deps: AcceptDeliveryDeps) {}
 
   async execute(courierId: string, deliveryId: string, idempotencyKey: string, now: Date): Promise<Result<Delivery, AcceptDeliveryError>> {
-    const { uow, deliveries, availability, orders } = this.deps;
+    const { uow, deliveries, availability, orders, cash } = this.deps;
     if (!z.uuid().safeParse(deliveryId).success) return err(deliveryNotFound());
     const id = deliveryId.toLowerCase();
 
@@ -43,6 +46,7 @@ export class AcceptDelivery {
     }
     if (!(await availability.openSince(courierId))) return err(courierOffline());
     if (await deliveries.findActiveFor(courierId)) return err(hasActiveDelivery());
+    if (!(await cash.canTakeCash(courierId))) return err(cashLimitReached());
 
     return uow.run(async (): Promise<Result<Delivery, AcceptDeliveryError>> => {
       const delivery = await deliveries.findById(id);

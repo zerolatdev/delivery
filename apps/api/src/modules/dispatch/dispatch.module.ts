@@ -20,6 +20,7 @@ import { RunCourierAction } from "./application/run-courier-action/run-courier-a
 import { SetAvailability } from "./application/set-availability/set-availability.handler.js";
 import { DISPATCH_API, type DispatchApi } from "./dispatch.api.js";
 import { AVAILABILITY_REPOSITORY, type AvailabilityRepository } from "./domain/ports/availability.repository.js";
+import { CASH_ELIGIBILITY, type CashEligibility } from "./domain/ports/cash-eligibility.js";
 import { DELIVERY_REPOSITORY, type DeliveryRepository } from "./domain/ports/delivery.repository.js";
 import { DELIVERY_SOURCE, type DeliverySource } from "./domain/ports/delivery-source.js";
 import { ORDER_PROGRESS, type OrderProgress } from "./domain/ports/order-progress.js";
@@ -61,10 +62,20 @@ export const DISPATCH_SUBSCRIBERS = Symbol("DISPATCH_SUBSCRIBERS");
     },
     { provide: GetMyDelivery, inject: [DELIVERY_REPOSITORY], useFactory: (deliveries: DeliveryRepository) => new GetMyDelivery(deliveries) },
     {
+      provide: CASH_ELIGIBILITY,
+      inject: [FINANCE_API],
+      useFactory: (finance: FinanceApi): CashEligibility => ({ canTakeCash: (courierId) => finance.courierCanTakeCash(courierId) }),
+    },
+    {
       provide: AcceptDelivery,
-      inject: [UNIT_OF_WORK, DELIVERY_REPOSITORY, AVAILABILITY_REPOSITORY, ORDER_PROGRESS],
-      useFactory: (uow: UnitOfWork, deliveries: DeliveryRepository, availability: AvailabilityRepository, orders: OrderProgress) =>
-        new AcceptDelivery({ uow, deliveries, availability, orders }),
+      inject: [UNIT_OF_WORK, DELIVERY_REPOSITORY, AVAILABILITY_REPOSITORY, ORDER_PROGRESS, CASH_ELIGIBILITY],
+      useFactory: (
+        uow: UnitOfWork,
+        deliveries: DeliveryRepository,
+        availability: AvailabilityRepository,
+        orders: OrderProgress,
+        cash: CashEligibility,
+      ) => new AcceptDelivery({ uow, deliveries, availability, orders, cash }),
     },
     { provide: POSITION_STORE, inject: [DbExecutor], useFactory: (ex: DbExecutor) => new DrizzlePositionStore(ex) },
     {

@@ -1,10 +1,10 @@
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import type { DbExecutor } from "../../../../platform/db/index.js";
 import { Money } from "../../../../shared-kernel/index.js";
 import type { AccountRef } from "../../domain/account.js";
 import type { JournalEntry } from "../../domain/journal-entry.js";
-import type { CourierBalance, JournalRepository } from "../../domain/ports/journal.repository.js";
+import type { CourierBalance, CourierMovement, JournalRepository } from "../../domain/ports/journal.repository.js";
 import { accounts, journalEntries, journalLines } from "./finance.schema.js";
 
 export class DrizzleJournalRepository implements JournalRepository {
@@ -49,6 +49,30 @@ export class DrizzleJournalRepository implements JournalRepository {
     const amount = Money.fromCents(Math.abs(net));
     if (!amount.ok) throw new Error(`Saldo inválido del repartidor ${courierId}: ${net}`);
     return { side: net > 0 ? "owes" : net < 0 ? "in_favor" : "settled", amount: amount.value };
+  }
+
+  async courierMovements(courierId: string, limit: number): Promise<CourierMovement[]> {
+    const rows = await this.executor
+      .get()
+      .select({
+        entryId: journalEntries.id,
+        kind: journalEntries.kind,
+        orderId: journalEntries.orderId,
+        direction: journalLines.direction,
+        amountCents: journalLines.amountCents,
+        occurredAt: journalEntries.occurredAt,
+      })
+      .from(journalLines)
+      .innerJoin(accounts, eq(accounts.id, journalLines.accountId))
+      .innerJoin(journalEntries, eq(journalEntries.id, journalLines.entryId))
+      .where(and(eq(accounts.kind, "courier_balance"), eq(accounts.ownerId, courierId)))
+      .orderBy(desc(journalEntries.occurredAt), desc(journalEntries.id))
+      .limit(limit);
+    return rows.map(({ amountCents, ...row }) => {
+      const amount = Money.fromCents(amountCents);
+      if (!amount.ok) throw new Error(`Monto inválido en el asiento ${row.entryId}`);
+      return { ...row, amount: amount.value };
+    });
   }
 
   async courierOfEntry(idempotencyKey: string): Promise<string | null> {

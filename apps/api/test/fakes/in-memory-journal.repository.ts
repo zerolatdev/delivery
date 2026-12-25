@@ -1,5 +1,5 @@
 import type { JournalEntry } from "../../src/modules/finance/domain/journal-entry.js";
-import type { CourierBalance, JournalRepository } from "../../src/modules/finance/domain/ports/journal.repository.js";
+import type { CourierBalance, CourierMovement, JournalRepository } from "../../src/modules/finance/domain/ports/journal.repository.js";
 import { Money } from "../../src/shared-kernel/index.js";
 
 export class InMemoryJournalRepository implements JournalRepository {
@@ -14,6 +14,17 @@ export class InMemoryJournalRepository implements JournalRepository {
   async courierOfEntry(idempotencyKey: string): Promise<string | null> {
     const entry = this.entries.find((e) => e.state.idempotencyKey === idempotencyKey);
     return entry?.state.lines.find((l) => l.account.kind === "courier_balance")?.account.ownerId ?? null;
+  }
+
+  async courierMovements(courierId: string, limit: number): Promise<CourierMovement[]> {
+    return this.entries
+      .flatMap(({ state: { id: entryId, kind, orderId, occurredAt, lines } }) =>
+        lines
+          .filter((l) => l.account.ownerId === courierId)
+          .map(({ direction, amount }) => ({ entryId, kind, orderId, direction, amount, occurredAt })),
+      )
+      .sort((a, b) => b.occurredAt.getTime() - a.occurredAt.getTime() || (a.entryId < b.entryId ? 1 : -1))
+      .slice(0, limit);
   }
 
   async courierBalance(courierId: string): Promise<CourierBalance> {

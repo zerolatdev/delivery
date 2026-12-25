@@ -20,6 +20,8 @@ const envSchema = z.object({
   // Revisión de plazos vencidos. Sin valor: activa salvo con NODE_ENV=test (las pruebas llaman runOnce).
   ORDER_DEADLINES_ENABLED: z.stringbool().optional(),
   ORDER_DEADLINES_POLL_MS: z.coerce.number().int().positive().default(30_000),
+  // Deuda en efectivo (centavos) desde la que un repartidor no puede aceptar entregas nuevas.
+  COURIER_CASH_LIMIT_CENTS: z.coerce.number().int().positive().default(2_000),
   // Avisos push: "console" solo los registra en el log; "expo" los envía por el Expo Push Service (D12).
   PUSH_PROVIDER: z.enum(["console", "expo"]).default("console"),
   // Opcional: token de acceso de Expo si se activa "Enhanced Security for Push Notifications".
