@@ -1,10 +1,8 @@
+import type { FoodCostPayer } from "@delivery/shared";
 import type { Money } from "../../../shared-kernel/index.js";
 import { type AccountRef, courierAccount, platformAccount } from "./account.js";
 import type { JournalLine } from "./journal-entry.js";
 import type { OrderTerms } from "./order-terms.js";
-
-/** Quién asume la comida de una entrega fallida: el comercio la devolvió al repartidor, o la plataforma. */
-export type FoodCostPayer = "platform" | "merchant";
 
 const debit = (account: AccountRef, amount: Money): JournalLine => ({ account, direction: "debit", amount });
 const credit = (account: AccountRef, amount: Money): JournalLine => ({ account, direction: "credit", amount });

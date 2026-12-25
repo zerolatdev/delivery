@@ -22,7 +22,9 @@ export class CancelDeliveryOnOrderCancelled implements EventSubscriber {
   constructor(private readonly cancel: CancelDelivery) {}
 
   async handle(event: PublishedEvent): Promise<void> {
-    const { orderId } = orderStatusChangedPayloadSchema.parse(event.payload);
+    const { orderId, fromStatus } = orderStatusChangedPayloadSchema.parse(event.payload);
+    // Administración cerró una entrega fallida: para dispatch ya había terminado.
+    if (fromStatus === "DELIVERY_FAILED") return;
     await this.cancel.execute(orderId, event.occurredAt);
   }
 }

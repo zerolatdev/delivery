@@ -1,4 +1,4 @@
-import { ORDER_ACTOR_TYPES, orderStatusSchema } from "@delivery/shared";
+import { foodCostPayerSchema, ORDER_ACTOR_TYPES, orderStatusSchema } from "@delivery/shared";
 import { z } from "zod";
 
 // Eventos que orders publica en el outbox (uno por cambio de estado). Los consumidores importan desde index.ts.
@@ -18,5 +18,7 @@ export const orderStatusChangedPayloadSchema = z.object({
   fromStatus: orderStatusSchema.nullable(),
   /** Quien recogió, entregó o reportó el fallo; `null` si no actuó un repartidor (o en eventos antiguos). */
   courierId: z.uuid().nullable().default(null),
+  /** Solo al cancelar una entrega fallida (fromStatus DELIVERY_FAILED). */
+  foodCostPaidBy: foodCostPayerSchema.nullable().default(null),
 });
 export type OrderStatusChangedPayload = z.infer<typeof orderStatusChangedPayloadSchema>;

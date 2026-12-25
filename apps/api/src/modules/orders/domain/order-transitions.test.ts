@@ -21,7 +21,7 @@ const VALID: Record<OrderCommandType, { command: OrderCommand; now: Date }> = {
   "courier.confirm_delivery": { command: { type: "courier.confirm_delivery", cashCollectedCents: 1250 }, now: before },
   "courier.report_failure": { command: { type: "courier.report_failure", reasonCode: "NO_ANSWER" }, now: before },
   "admin.resolve_failure": {
-    command: { type: "admin.resolve_failure", resolution: "CANCELLED", note: "Cliente no apareció" },
+    command: { type: "admin.resolve_failure", resolution: "CANCELLED", foodCostPaidBy: "platform", note: "Cliente no apareció" },
     now: before,
   },
   "dispatch.courier_assigned": { command: { type: "dispatch.courier_assigned", courierId: "c-1" }, now: before },
