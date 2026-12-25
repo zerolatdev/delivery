@@ -42,13 +42,14 @@ export function queueIssues(entries: readonly OutboxEntry[]): QueueIssue[] {
   return entries.filter((e) => e.state === "needs_attention").map((e) => ({ id: e.id, message: issueMessage(e) }));
 }
 
-function issueMessage({ lastError }: OutboxEntry): MessageKey {
+function issueMessage({ kind, lastError }: OutboxEntry): MessageKey {
   switch (lastError) {
     case "ORDER_TRANSITION_NOT_ALLOWED":
     case "ORDER_CLOSED":
     case "DELIVERY_TRANSITION_NOT_ALLOWED":
     case "DELIVERY_NOT_FOUND":
-      return "courier.queue.issue.closed";
+      // Pudo haber pagado al local sin saber que el pedido ya no iba.
+      return kind === PICKUP ? "courier.queue.issue.pickupClosed" : "courier.queue.issue.closed";
     case "CASH_AMOUNT_MISMATCH":
       return "courier.queue.issue.cash";
     default:

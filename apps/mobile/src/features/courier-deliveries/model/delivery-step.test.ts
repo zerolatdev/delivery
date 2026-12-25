@@ -50,7 +50,7 @@ describe("avisos de la cola", () => {
 
   it("explica cada rechazo", () => {
     const issue = (kind: string, lastError: string | null) => queueIssues([entry(kind, { state: "needs_attention", lastError })])[0]?.message;
-    expect(issue("courier.pickup", "ORDER_CLOSED")).toBe("courier.queue.issue.closed");
+    expect(issue("courier.pickup", "ORDER_CLOSED")).toBe("courier.queue.issue.pickupClosed");
     expect(issue("courier.deliver", "ORDER_TRANSITION_NOT_ALLOWED")).toBe("courier.queue.issue.closed");
     expect(issue("courier.deliver", "DELIVERY_NOT_FOUND")).toBe("courier.queue.issue.closed");
     expect(issue("courier.deliver", "CASH_AMOUNT_MISMATCH")).toBe("courier.queue.issue.cash");
