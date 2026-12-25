@@ -6,6 +6,7 @@ const BY_CODE: Record<string, MessageKey> = {
   DELIVERY_NOT_FOUND: "courier.delivery.error.gone",
   DELIVERY_TRANSITION_NOT_ALLOWED: "courier.delivery.error.gone",
   COURIER_OFFLINE: "courier.delivery.error.offline",
+  CASH_LIMIT_REACHED: "courier.delivery.error.cashLimit",
   HAS_ACTIVE_DELIVERY: "courier.delivery.error.hasActive",
 };
 
