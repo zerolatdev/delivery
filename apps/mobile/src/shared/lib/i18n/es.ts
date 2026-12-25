@@ -345,6 +345,8 @@ export const es = {
   "merchant.orders.readyIn": "Listo en {minutes} min",
   "merchant.orders.late": "Atrasado {minutes} min",
   "merchant.orders.waitingCourier": "Esperando repartidor",
+  "merchant.orders.payout": "El repartidor te paga {amount}",
+  "merchant.orders.payoutDetail": "Comida {subtotal} − comisión {commission}",
   "merchant.orders.markReady": "Marcar listo",
   "merchant.orders.cancel": "Cancelar pedido",
   "merchant.orders.cancelTitle": "¿Cancelar un pedido ya aceptado?",

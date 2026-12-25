@@ -4,7 +4,8 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { formatMoney } from "@/shared/lib/format-money";
 import { t } from "@/shared/lib/i18n/t";
 import { Button, Card, colors, Notice, ReasonDialog, spacing, StatusPill, Text } from "@/shared/ui";
-import { useMerchantOrder } from "../api/merchant-orders";
+import { useMerchantOrder, useOrderPayout } from "../api/merchant-orders";
+import { payoutText } from "../model/payout";
 import { readiness } from "../model/timing";
 import { useNow, useOrderActions } from "./use-order-actions";
 
@@ -13,6 +14,7 @@ const CANCEL_REASONS: readonly MerchantCancelOrderRequest["reasonCode"][] = ["OU
 /** Pedido aceptado o listo: cuánto falta (o cuánto va de atraso), «Marcar listo» y cancelar si el API lo permite. */
 export function InProgressCard({ orderId }: { orderId: string }) {
   const order = useMerchantOrder(orderId);
+  const payout = payoutText(useOrderPayout(orderId).data);
   const now = useNow(30_000);
   const [cancelling, setCancelling] = useState(false);
   const { run, mutation, gone } = useOrderActions(orderId, () => setCancelling(false));
@@ -40,6 +42,12 @@ export function InProgressCard({ orderId }: { orderId: string }) {
       {o.lines.map((l, i) => (
         <Text key={`${l.productId}-${i}`}>{`${l.quantity}× ${l.name}${l.options.length ? ` · ${l.options.map((x) => x.name).join(", ")}` : ""}`}</Text>
       ))}
+      {payout && (
+        <View>
+          <Text variant="label">{payout.title}</Text>
+          <Text tone="muted">{payout.detail}</Text>
+        </View>
+      )}
       {mutation.isError && <Notice message={t(gone ? "merchant.orders.error.changed" : "merchant.orders.error.action")} />}
       {o.allowedActions.includes("mark_ready") && (
         <Button label={t("merchant.orders.markReady")} variant="success" loading={mutation.isPending && !cancelling} onPress={() => run({ kind: "ready" })} />

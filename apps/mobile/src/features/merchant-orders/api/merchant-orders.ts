@@ -2,14 +2,17 @@ import {
   type AcceptOrderRequest,
   IDEMPOTENCY_KEY_HEADER,
   type MerchantCancelOrderRequest,
+  type OrderPayoutResponse,
   type OrderStatus,
   orderListResponseSchema,
+  orderPayoutResponseSchema,
   orderResponseSchema,
   type RejectOrderRequest,
 } from "@delivery/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { withRetry } from "@/shared/api-client/retry";
 import { useAppServices } from "@/shared/lib/services";
+import { payoutPolling } from "../model/payout";
 
 const POLL_MS = 15_000; // sin tiempo real todavía: la bandeja consulta cada 15 s
 const KEY = ["merchant-orders"] as const;
@@ -30,6 +33,17 @@ export function useMerchantOrder(id: string) {
   return useQuery({
     queryKey: [...KEY, "detail", id],
     queryFn: async ({ signal }) => (await http.request(`/v1/merchant/orders/${id}`, { schema: orderResponseSchema, auth: true, signal })).order,
+  });
+}
+
+/** Lo que el repartidor le paga al recoger; `null` hasta que se calcula. */
+export function useOrderPayout(id: string) {
+  const { http } = useAppServices();
+  return useQuery<OrderPayoutResponse["payout"]>({
+    queryKey: [...KEY, "payout", id],
+    refetchInterval: ({ state }) => payoutPolling(state.data),
+    queryFn: async ({ signal }) =>
+      (await http.request(`/v1/merchant/orders/${id}/payout`, { schema: orderPayoutResponseSchema, auth: true, signal })).payout,
   });
 }
 
