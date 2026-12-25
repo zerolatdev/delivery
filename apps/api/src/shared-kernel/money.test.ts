@@ -41,4 +41,24 @@ describe("Money", () => {
     expect(usd(100).equals(usd(100))).toBe(true);
     expect(usd(100).equals(usd(99))).toBe(false);
   });
+
+  it("resta sin quedar en negativo", () => {
+    expect(usd(1200).subtract(usd(120)).cents).toBe(1080);
+    expect(usd(5).subtract(usd(5)).isZero()).toBe(true);
+    expect(() => usd(100).subtract(usd(101))).toThrow(RangeError);
+  });
+
+  it.each([
+    [1200, 1000, 120],
+    [5, 1000, 1], // medio centavo hacia arriba
+    [4, 1000, 0],
+    [999, 0, 0],
+    [999, 10_000, 999],
+  ])("%d centavos a %d puntos básicos = %d", (cents, bps, expected) => {
+    expect(usd(cents).percentBps(bps).cents).toBe(expected);
+  });
+
+  it.each([-1, 10_001, 12.5])("un porcentaje de %d puntos básicos es un bug", (bps) => {
+    expect(() => usd(100).percentBps(bps)).toThrow(RangeError);
+  });
 });
