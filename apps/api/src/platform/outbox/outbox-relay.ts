@@ -1,3 +1,4 @@
+import { DrizzleQueryError } from "drizzle-orm/errors";
 import { and, asc, inArray, isNull, lt, lte, min, or } from "drizzle-orm";
 import { ok } from "../../shared-kernel/index.js";
 import type { DbExecutor, UnitOfWork } from "../db/index.js";
@@ -207,8 +208,12 @@ function toPublished(row: OutboxRow): PublishedEvent {
   };
 }
 
-/** Solo nombre y mensaje, truncado: last_error no debe acumular datos personales. */
+/**
+ * Solo nombre y mensaje, truncado: last_error no debe acumular datos personales. El error de Drizzle
+ * incluye los valores de la consulta; el de Postgres que lo causó, no, y además dice qué falló.
+ */
 function describe(error: unknown): string {
-  const text = error instanceof Error ? `${error.name}: ${error.message}` : "error desconocido";
+  const source = error instanceof DrizzleQueryError ? (error.cause ?? new Error("falló una consulta")) : error;
+  const text = source instanceof Error ? `${source.name}: ${source.message}` : "error desconocido";
   return text.slice(0, 300);
 }
