@@ -162,6 +162,13 @@
       "when": 1796420129051,
       "tag": "0022_courier_positions",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798218833563,
+      "tag": "0023_finance_journal",
+      "breakpoints": true
     }
   ]
 }
