@@ -196,7 +196,11 @@ export class DrizzleOrderRepository implements OrderRepository {
       conditions.push("storeId" in filter.by ? eq(orders.storeId, filter.by.storeId) : eq(orders.customerId, filter.by.customerId));
     }
     if (filter.status) conditions.push(eq(orders.status, filter.status));
-    if (filter.after) conditions.push(sql`(${orders.createdAt}, ${orders.id}) < (${filter.after.createdAt}, ${filter.after.id})`);
+    if (filter.after) {
+      // sql.param codifica la fecha según la columna: postgres.js no acepta un Date crudo.
+      const createdAt = sql.param(filter.after.createdAt, orders.createdAt);
+      conditions.push(sql`(${orders.createdAt}, ${orders.id}) < (${createdAt}, ${filter.after.id})`);
+    }
     return this.executor
       .get()
       .select({

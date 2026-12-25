@@ -3,7 +3,7 @@ import { v7 as uuidv7 } from "uuid";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { orderFixture, orderRepositoryContract } from "../../../../../test/contracts/order-repository.contract.js";
 import { InMemoryOrderRepository } from "../../../../../test/fakes/in-memory-order.repository.js";
-import { createTestDb } from "../../../../../test/test-db.js";
+import { createDriverTestDb, createTestDb } from "../../../../../test/test-db.js";
 import type { Db } from "../../../../platform/db/index.js";
 import { DbExecutor, DrizzleUnitOfWork } from "../../../../platform/db/unit-of-work.js";
 import { DrizzleOutboxWriter } from "../../../../platform/outbox/outbox-writer.js";
@@ -12,7 +12,7 @@ import { err } from "../../../../shared-kernel/index.js";
 import type { OrderRepository } from "../../domain/ports/order.repository.js";
 import { DrizzleOrderRepository } from "./drizzle-order.repository.js";
 
-let close = async () => {};
+const closers: (() => Promise<void>)[] = [];
 
 /** Drizzle envuelve el error del driver: el mensaje de Postgres está en `cause`. */
 async function pgError(query: Promise<unknown>): Promise<string> {
@@ -23,7 +23,9 @@ async function pgError(query: Promise<unknown>): Promise<string> {
     return String((e as { cause?: { message?: string } }).cause?.message ?? e);
   }
 }
-afterAll(() => close());
+afterAll(async () => {
+  for (const close of closers) await close();
+});
 
 function drizzleRepo(db: Db) {
   const executor = new DbExecutor(db);
@@ -43,9 +45,12 @@ orderRepositoryContract("InMemoryOrderRepository", async () => {
   };
 });
 
-orderRepositoryContract("DrizzleOrderRepository (PGlite + PostGIS)", async () => {
-  const testDb = await createTestDb();
-  close = testDb.close;
+orderRepositoryContract("DrizzleOrderRepository (PGlite + PostGIS)", () => drizzleHarness(createTestDb));
+orderRepositoryContract("DrizzleOrderRepository (postgres.js, driver de producción)", () => drizzleHarness(createDriverTestDb));
+
+async function drizzleHarness(createDb: typeof createTestDb) {
+  const testDb = await createDb();
+  closers.push(testDb.close);
   const { repo, uow } = drizzleRepo(testDb.db);
   // Las escrituras exigen transacción (como en los casos de uso); las lecturas no.
   const transactional: OrderRepository = {
@@ -59,7 +64,7 @@ orderRepositoryContract("DrizzleOrderRepository (PGlite + PostGIS)", async () =>
     findOverdueForResponse: (now, limit) => repo.findOverdueForResponse(now, limit),
   };
   return { repo: transactional, outboxTypes: outboxTypes(testDb.db) };
-});
+}
 
 describe("DrizzleOrderRepository: garantías de la base", () => {
   let db: Db;
@@ -70,11 +75,7 @@ describe("DrizzleOrderRepository: garantías de la base", () => {
   beforeAll(async () => {
     const testDb = await createTestDb();
     db = testDb.db;
-    const prev = close;
-    close = async () => {
-      await prev();
-      await testDb.close();
-    };
+    closers.push(testDb.close);
     ({ repo, uow } = drizzleRepo(db));
     const order = orderFixture();
     orderId = order.state.id;
