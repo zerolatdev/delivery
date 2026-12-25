@@ -1,7 +1,7 @@
 import { v7 as uuidv7 } from "uuid";
 import { beforeAll, describe, expect, it } from "vitest";
 import { type JournalLine, JournalEntry } from "../../src/modules/finance/domain/journal-entry.js";
-import { deliveredLines, pickedUpLines } from "../../src/modules/finance/domain/order-postings.js";
+import { deliveredLines, failedLines, pickedUpLines } from "../../src/modules/finance/domain/order-postings.js";
 import { createOrderTerms } from "../../src/modules/finance/domain/order-terms.js";
 import type { JournalRepository } from "../../src/modules/finance/domain/ports/journal.repository.js";
 import { Money } from "../../src/shared-kernel/index.js";
@@ -75,12 +75,27 @@ export function journalRepositoryContract(name: string, setup: () => Promise<Jou
       expect(await repo.courierMovements(courier, 1)).toHaveLength(1);
     });
 
+    it("lista solo a quienes tienen saldo, primero el que más debe", async () => {
+      const [inFavor, owes, settled] = [uuidv7(), uuidv7(), uuidv7()];
+      await repo.append(journalEntryFixture(pickupLines(inFavor)));
+      await repo.append(journalEntryFixture(deliveredLines(terms, owes)));
+      await repo.append(journalEntryFixture(pickupLines(settled)));
+      await repo.append(journalEntryFixture(failedLines(terms, settled, "merchant")));
+      const ours = (await repo.openCourierBalances()).filter((b) => [inFavor, owes, settled].includes(b.courierId));
+      expect(ours).toEqual([
+        { courierId: owes, side: "owes", amount: usd(1200) },
+        { courierId: inFavor, side: "in_favor", amount: usd(1080) },
+      ]);
+    });
+
     it("una clave repetida no duplica dinero", async () => {
       const courier = uuidv7();
       const key = `picked-up:${uuidv7()}`;
       expect(await repo.append(journalEntryFixture(pickupLines(courier), key))).toBe("inserted");
       expect(await repo.append(journalEntryFixture(pickupLines(courier), key))).toBe("duplicate");
       expect(await repo.courierOfEntry(key)).toBe(courier);
+      expect(await repo.findCourierLine(key)).toMatchObject({ direction: "credit", amount: usd(1080) });
+      expect(await repo.findCourierLine("otra")).toBeNull();
       expect(await repo.courierOfEntry("picked-up:otro")).toBeNull();
       expect(await repo.courierBalance(courier)).toEqual({ side: "in_favor", amount: usd(1080) });
     });

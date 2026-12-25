@@ -1,5 +1,5 @@
 import type { JournalEntry } from "../../src/modules/finance/domain/journal-entry.js";
-import type { CourierBalance, CourierMovement, JournalRepository } from "../../src/modules/finance/domain/ports/journal.repository.js";
+import type { CourierBalance, CourierMovement, JournalRepository, OpenCourierBalance } from "../../src/modules/finance/domain/ports/journal.repository.js";
 import { Money } from "../../src/shared-kernel/index.js";
 
 export class InMemoryJournalRepository implements JournalRepository {
@@ -14,6 +14,20 @@ export class InMemoryJournalRepository implements JournalRepository {
   async courierOfEntry(idempotencyKey: string): Promise<string | null> {
     const entry = this.entries.find((e) => e.state.idempotencyKey === idempotencyKey);
     return entry?.state.lines.find((l) => l.account.kind === "courier_balance")?.account.ownerId ?? null;
+  }
+
+  async openCourierBalances(): Promise<OpenCourierBalance[]> {
+    const ids = new Set(this.entries.flatMap((e) => e.state.lines).flatMap((l) => l.account.ownerId ?? []));
+    const all = await Promise.all([...ids].map(async (courierId) => ({ courierId, ...(await this.courierBalance(courierId)) })));
+    const net = (b: OpenCourierBalance) => (b.side === "owes" ? b.amount.cents : -b.amount.cents);
+    return all.filter((b) => b.side !== "settled").sort((a, b) => net(b) - net(a));
+  }
+
+  async lockCourier(): Promise<void> {}
+
+  async findCourierLine(idempotencyKey: string) {
+    const entry = this.entries.find((e) => e.state.idempotencyKey === idempotencyKey);
+    return entry?.state.lines.find((l) => l.account.kind === "courier_balance") ?? null;
   }
 
   async courierMovements(courierId: string, limit: number): Promise<CourierMovement[]> {
