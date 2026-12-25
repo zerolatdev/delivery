@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/shared/api-client/errors";
+import { formatMoney } from "@/shared/lib/format-money";
 import { catalogErrorMessage } from "./catalog-error";
-import { formatMoney } from "./format-money";
 import { optionRule } from "./option-rule";
 import { storeStatus } from "./store-status";
 

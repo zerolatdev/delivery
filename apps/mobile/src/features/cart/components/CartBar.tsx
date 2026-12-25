@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet } from "react-native";
-import { formatMoney } from "@/features/catalog";
+import { formatMoney } from "@/shared/lib/format-money";
 import { t } from "@/shared/lib/i18n/t";
 import { colors, spacing, Text } from "@/shared/ui";
 import { cartSummary } from "../model/cart";

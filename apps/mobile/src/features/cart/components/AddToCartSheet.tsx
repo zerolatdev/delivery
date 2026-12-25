@@ -1,7 +1,8 @@
 import type { MenuProductDto } from "@delivery/shared";
 import { useState } from "react";
 import { Alert, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { formatMoney, optionRule } from "@/features/catalog";
+import { optionRule } from "@/features/catalog";
+import { formatMoney } from "@/shared/lib/format-money";
 import { t } from "@/shared/lib/i18n/t";
 import { Button, colors, spacing, Text, TextField } from "@/shared/ui";
 import { MAX_QUANTITY, type NewLine, selectionComplete, toggleOption } from "../model/cart";

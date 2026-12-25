@@ -1,6 +1,6 @@
 import { type ActiveDelivery, deliveryFailureReasonSchema } from "@delivery/shared";
 import { useEffect, useState } from "react";
-import { formatMoney } from "@/features/catalog";
+import { formatMoney } from "@/shared/lib/format-money";
 import { t } from "@/shared/lib/i18n/t";
 import { Button, Notice, ReasonDialog } from "@/shared/ui";
 import { useRecordFact } from "../api/delivery-actions";

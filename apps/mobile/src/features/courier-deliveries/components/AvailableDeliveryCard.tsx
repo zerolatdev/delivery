@@ -1,6 +1,6 @@
 import type { AvailableDelivery } from "@delivery/shared";
 import { StyleSheet, View } from "react-native";
-import { formatMoney } from "@/features/catalog";
+import { formatMoney } from "@/shared/lib/format-money";
 import { t } from "@/shared/lib/i18n/t";
 import { Button, Card, Notice, spacing, Text } from "@/shared/ui";
 import { useOnlineAction } from "../api/deliveries";

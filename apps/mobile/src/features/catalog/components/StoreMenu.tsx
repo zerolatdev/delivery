@@ -1,10 +1,10 @@
 import type { MenuProductDto } from "@delivery/shared";
 import { ActivityIndicator, Pressable, SectionList, StyleSheet, View } from "react-native";
+import { formatMoney } from "@/shared/lib/format-money";
 import { t } from "@/shared/lib/i18n/t";
 import { Button, colors, spacing, Text } from "@/shared/ui";
 import { useStoreMenu } from "../api/catalog";
 import { catalogErrorMessage } from "../model/catalog-error";
-import { formatMoney } from "../model/format-money";
 import { optionRule } from "../model/option-rule";
 import { storeStatus } from "../model/store-status";
 
