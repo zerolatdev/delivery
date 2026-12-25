@@ -43,6 +43,8 @@ export const errorCodeSchema = z.enum([
   "HAS_ACTIVE_DELIVERY",
   "COURIER_OFFLINE",
   "CASH_LIMIT_REACHED",
+  // Finanzas
+  "PAYMENT_EXCEEDS_BALANCE",
   "NO_ACTIVE_DELIVERY",
   // Notificaciones
   "PUSH_DEVICE_CHALLENGE_INVALID",

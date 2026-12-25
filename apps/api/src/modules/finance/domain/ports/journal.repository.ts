@@ -7,6 +7,10 @@ export interface CourierBalance {
   readonly amount: Money;
 }
 
+export interface OpenCourierBalance extends CourierBalance {
+  readonly courierId: string;
+}
+
 /** Una línea de la cuenta del repartidor: en débito aumenta lo que debe. */
 export interface CourierMovement {
   readonly entryId: string;
@@ -24,6 +28,12 @@ export interface JournalRepository {
   courierBalance(courierId: string): Promise<CourierBalance>;
   /** El más reciente primero. */
   courierMovements(courierId: string, limit: number): Promise<CourierMovement[]>;
+  /** Los que no están al día, de mayor deuda a mayor saldo a favor. */
+  openCourierBalances(): Promise<OpenCourierBalance[]>;
+  /** Bloquea la cuenta del repartidor hasta el final de la transacción. */
+  lockCourier(courierId: string): Promise<void>;
+  /** Línea del repartidor en el asiento con esa clave; `null` si no existe. */
+  findCourierLine(idempotencyKey: string): Promise<Pick<JournalLine, "direction" | "amount"> | null>;
   /** Repartidor del asiento con esa clave; `null` si no existe. */
   courierOfEntry(idempotencyKey: string): Promise<string | null>;
 }

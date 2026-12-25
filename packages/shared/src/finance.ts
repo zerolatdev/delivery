@@ -32,3 +32,27 @@ export const courierCashResponseSchema = z.object({
   entries: z.array(courierCashEntrySchema),
 });
 export type CourierCashResponse = z.infer<typeof courierCashResponseSchema>;
+
+// ── Administración ───────────────────────────────────────────────────────
+
+export const courierBalanceResponseSchema = z.object({ side: cashBalanceSideSchema, balance: moneySchema });
+export type CourierBalanceResponse = z.infer<typeof courierBalanceResponseSchema>;
+
+/** GET /v1/admin/finance/courier-balances: solo quienes tienen saldo; primero los que más deben. */
+export const courierBalancesResponseSchema = z.object({
+  couriers: z.array(courierBalanceResponseSchema.extend({ courierId: z.uuid() })),
+});
+export type CourierBalancesResponse = z.infer<typeof courierBalancesResponseSchema>;
+
+const positiveMoneySchema = moneySchema.refine((m) => m.cents > 0, { message: "El monto debe ser mayor que cero" });
+
+/**
+ * POST /v1/admin/finance/couriers/:id/payments (Idempotency-Key obligatoria). `received`: el repartidor
+ * entregó efectivo; `paid_out`: la plataforma le pagó. Ninguno puede superar el saldo pendiente.
+ */
+export const recordCourierPaymentRequestSchema = z.object({
+  direction: z.enum(["received", "paid_out"]),
+  amount: positiveMoneySchema,
+  note: z.string().trim().min(1).max(280).optional(),
+});
+export type RecordCourierPaymentRequest = z.infer<typeof recordCourierPaymentRequestSchema>;
