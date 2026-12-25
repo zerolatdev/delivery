@@ -67,3 +67,40 @@ export const journalLines = financeSchema.table(
     check("journal_lines_amount_ck", sql`${t.amountCents} > 0`),
   ],
 );
+
+/** Solo inserción: una tasa nueva reemplaza a la anterior desde `valid_from`. */
+export const commissionRates = financeSchema.table(
+  "commission_rates",
+  {
+    id: uuid("id").primaryKey(),
+    storeId: uuid("store_id"), // null = tasa general
+    rateBps: integer("rate_bps").notNull(),
+    validFrom: at("valid_from").notNull(),
+    createdAt: at("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    unique("commission_rates_store_from_uq").on(t.storeId, t.validFrom).nullsNotDistinct(),
+    check("commission_rates_bps_ck", sql`${t.rateBps} between 0 and 10000`),
+  ],
+);
+
+/** Condiciones del pedido, solo inserción: base de los asientos y del desglose para el SRI. */
+export const orderTerms = financeSchema.table(
+  "order_terms",
+  {
+    orderId: uuid("order_id").primaryKey(),
+    storeId: uuid("store_id").notNull(),
+    subtotalCents: integer("subtotal_cents").notNull(),
+    deliveryFeeCents: integer("delivery_fee_cents").notNull(),
+    commissionBps: integer("commission_bps").notNull(),
+    commissionCents: integer("commission_cents").notNull(),
+    merchantPayoutCents: integer("merchant_payout_cents").notNull(),
+    createdAt: at("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    check(
+      "order_terms_amounts_ck",
+      sql`${t.deliveryFeeCents} >= 0 and ${t.commissionCents} >= 0 and ${t.merchantPayoutCents} >= 0 and ${t.commissionCents} + ${t.merchantPayoutCents} = ${t.subtotalCents}`,
+    ),
+  ],
+);

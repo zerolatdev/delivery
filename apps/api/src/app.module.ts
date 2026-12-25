@@ -6,6 +6,7 @@ import { CoverageModule } from "./modules/coverage/index.js";
 import { DISPATCH_SUBSCRIBERS, DispatchModule } from "./modules/dispatch/index.js";
 import { CUSTOMERS_DATA_SOURCES, CUSTOMERS_SUBSCRIBERS, CustomersModule } from "./modules/customers/index.js";
 import { IDENTITY_DATA_SOURCES, IDENTITY_SUBSCRIBERS, IdentityModule } from "./modules/identity/index.js";
+import { FinanceModule } from "./modules/finance/index.js";
 import { LegalModule } from "./modules/legal/index.js";
 import { NOTIFICATIONS_DATA_SOURCES, NOTIFICATIONS_SUBSCRIBERS, NotificationsModule } from "./modules/notifications/index.js";
 import { OrdersModule } from "./modules/orders/index.js";
@@ -29,6 +30,7 @@ import { PrivacyModule } from "./platform/privacy/index.js";
     CustomersModule,
     CatalogModule,
     OrdersModule,
+    FinanceModule,
     DispatchModule,
     NotificationsModule,
     OutboxRelayModule.forRoot({
