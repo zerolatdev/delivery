@@ -5,6 +5,7 @@ import { t } from "@/shared/lib/i18n/t";
 import { Button, Notice, ReasonDialog } from "@/shared/ui";
 import { useRecordFact } from "../api/delivery-actions";
 import { DELIVER, FAILURE, PICKUP } from "../model/delivery-step";
+import { pickupLabel } from "../model/pickup-payment";
 
 /** Pausa al cambiar de paso: el botón nuevo aparece donde estaba el anterior y un doble toque lo activaría. */
 const STEP_PAUSE_MS = 1_000;
@@ -27,7 +28,7 @@ export function DeliveryActions({ delivery: d, phase }: { delivery: ActiveDelive
     <>
       {record.isError && <Notice message={t("courier.steps.error.save")} />}
       {phase === "pickup" ? (
-        <Button label={t("courier.steps.pickedUp")} loading={record.isPending} onPress={() => record.mutate({ kind: PICKUP })} />
+        <Button label={pickupLabel(d)} loading={record.isPending} onPress={() => record.mutate({ kind: PICKUP })} />
       ) : (
         <>
           <Button

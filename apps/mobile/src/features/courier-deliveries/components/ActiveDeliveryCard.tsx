@@ -10,6 +10,8 @@ import { Button, Card, ReasonDialog, spacing, StatusPill, Text } from "@/shared/
 import { useOnlineAction } from "../api/deliveries";
 import { deliveryErrorMessage } from "../model/delivery-error";
 import { deliveryStep } from "../model/delivery-step";
+import { payAtPickup } from "../model/pickup-payment";
+import { CashRow } from "./CashRow";
 import { DeliveryActions } from "./DeliveryActions";
 
 /** Entrega en curso (mockup «Repartidor-Entrega»): a dónde ir, cuánto cobrar y qué hacer ahora. Funciona sin señal. */
@@ -17,6 +19,7 @@ export function ActiveDeliveryCard({ delivery: d }: { delivery: ActiveDelivery }
   const [releasing, setReleasing] = useState(false);
   const release = useOnlineAction(d.id);
   const { phase, unsent, blocked } = deliveryStep(d, useOutboxEntries());
+  const payment = payAtPickup(d);
   const pickedUp = phase !== "pickup";
   const address = [d.dropoff.neighborhood, d.dropoff.street].filter(Boolean).join(" · ");
 
@@ -39,6 +42,7 @@ export function ActiveDeliveryCard({ delivery: d }: { delivery: ActiveDelivery }
       <Card>
         <Text tone="muted">{t("courier.delivery.pickupAt")}</Text>
         <Text variant="label">{d.merchantName}</Text>
+        {!pickedUp && payment && <CashRow label={t("courier.delivery.payStore")} amount={payment} />}
         {!pickedUp && <Button label={t("courier.delivery.openMap")} variant="secondary" onPress={() => openDirections(d.pickup)} />}
       </Card>
       <Card>
