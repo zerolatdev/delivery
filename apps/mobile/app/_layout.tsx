@@ -83,6 +83,9 @@ function RootNavigator() {
       <Stack.Protected guard={state.kind === "signed_out"}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
+      <Stack.Protected guard={area === "admin"}>
+        <Stack.Screen name="(admin)" />
+      </Stack.Protected>
       <Stack.Protected guard={area === "customer"}>
         <Stack.Screen name="(customer)" />
       </Stack.Protected>
