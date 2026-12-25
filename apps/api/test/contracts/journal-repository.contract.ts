@@ -1,0 +1,71 @@
+import { v7 as uuidv7 } from "uuid";
+import { beforeAll, describe, expect, it } from "vitest";
+import { type JournalLine, JournalEntry } from "../../src/modules/finance/domain/journal-entry.js";
+import { deliveredLines, pickedUpLines } from "../../src/modules/finance/domain/order-postings.js";
+import { createOrderTerms } from "../../src/modules/finance/domain/order-terms.js";
+import type { JournalRepository } from "../../src/modules/finance/domain/ports/journal.repository.js";
+import { Money } from "../../src/shared-kernel/index.js";
+
+const usd = (cents: number) => {
+  const result = Money.fromCents(cents);
+  if (!result.ok) throw new Error(result.error.message);
+  return result.value;
+};
+/** Comida $12, envío $3, comisión 10 %: el repartidor paga 1080 al local. */
+const terms = createOrderTerms({
+  orderId: uuidv7(),
+  storeId: uuidv7(),
+  subtotal: usd(1200),
+  deliveryFee: usd(300),
+  commissionBps: 1000,
+});
+
+export function journalEntryFixture(lines: JournalLine[], idempotencyKey: string = uuidv7()): JournalEntry {
+  const entry = JournalEntry.create({
+    id: uuidv7(),
+    kind: "order_picked_up",
+    idempotencyKey,
+    orderId: terms.orderId,
+    note: null,
+    createdBy: null,
+    occurredAt: new Date("2026-12-25T17:00:00.000Z"),
+    lines,
+  });
+  if (!entry.ok) throw new Error(entry.error.message);
+  return entry.value;
+}
+export const pickupLines = (courierId: string) => pickedUpLines(terms, courierId);
+
+// Suite de contrato (regla L de CLAUDE.md): el fake y el adaptador real deben pasarla igual.
+export function journalRepositoryContract(name: string, setup: () => Promise<JournalRepository>): void {
+  describe(`${name} cumple el contrato de JournalRepository`, () => {
+    let repo: JournalRepository;
+    beforeAll(async () => {
+      repo = await setup();
+    });
+
+    it("un repartidor sin asientos está al día", async () => {
+      expect(await repo.courierBalance(uuidv7())).toEqual({ side: "settled", amount: usd(0) });
+    });
+
+    it("suma los asientos de cada repartidor por separado", async () => {
+      const courier = uuidv7();
+      const other = uuidv7();
+      expect(await repo.append(journalEntryFixture(pickupLines(courier)))).toBe("inserted");
+      expect(await repo.courierBalance(courier)).toEqual({ side: "in_favor", amount: usd(1080) });
+
+      await repo.append(journalEntryFixture(pickupLines(other)));
+      await repo.append(journalEntryFixture(deliveredLines(terms, courier)));
+      expect(await repo.courierBalance(courier)).toEqual({ side: "owes", amount: usd(120) });
+      expect(await repo.courierBalance(other)).toEqual({ side: "in_favor", amount: usd(1080) });
+    });
+
+    it("una clave repetida no duplica dinero", async () => {
+      const courier = uuidv7();
+      const key = `picked-up:${uuidv7()}`;
+      expect(await repo.append(journalEntryFixture(pickupLines(courier), key))).toBe("inserted");
+      expect(await repo.append(journalEntryFixture(pickupLines(courier), key))).toBe("duplicate");
+      expect(await repo.courierBalance(courier)).toEqual({ side: "in_favor", amount: usd(1080) });
+    });
+  });
+}
