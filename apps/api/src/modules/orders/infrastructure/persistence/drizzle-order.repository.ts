@@ -191,9 +191,10 @@ export class DrizzleOrderRepository implements OrderRepository {
   }
 
   async listSummaries(filter: OrderListFilter): Promise<OrderSummary[]> {
-    const conditions: SQL[] = [
-      "storeId" in filter.by ? eq(orders.storeId, filter.by.storeId) : eq(orders.customerId, filter.by.customerId),
-    ];
+    const conditions: SQL[] = [];
+    if (filter.by !== "any") {
+      conditions.push("storeId" in filter.by ? eq(orders.storeId, filter.by.storeId) : eq(orders.customerId, filter.by.customerId));
+    }
     if (filter.status) conditions.push(eq(orders.status, filter.status));
     if (filter.after) conditions.push(sql`(${orders.createdAt}, ${orders.id}) < (${filter.after.createdAt}, ${filter.after.id})`);
     return this.executor
