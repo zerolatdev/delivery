@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { PGlite } from "@electric-sql/pglite";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createTestDb } from "../../../../../test/test-db.js";
 import type { Db } from "../../../../platform/db/index.js";
 import type { AccountId } from "../../../../shared-kernel/index.js";
@@ -34,6 +35,22 @@ describe("DrizzleAccountReader (PGlite)", () => {
         { role: "customer", status: "approved" },
       ],
     });
+  });
+
+  it("resuelve cuenta y roles en una sola consulta (corre en cada petición autenticada)", async () => {
+    const id = randomUUID() as AccountId;
+    await db.insert(accounts).values({ id, email: null, status: "active" });
+    await db.insert(accountRoles).values({ accountId: id, role: "customer", status: "approved" });
+    const spy = vi.spyOn((db as unknown as { $client: PGlite }).$client, "query");
+    expect((await reader.findById(id))?.roles).toHaveLength(1);
+    expect(spy).toHaveBeenCalledTimes(1);
+    spy.mockRestore();
+  });
+
+  it("devuelve la cuenta sin roles", async () => {
+    const id = randomUUID() as AccountId;
+    await db.insert(accounts).values({ id, email: null, status: "active" });
+    expect(await reader.findById(id)).toEqual({ id, email: null, status: "active", roles: [] });
   });
 
   it("devuelve null si la cuenta no existe", async () => {

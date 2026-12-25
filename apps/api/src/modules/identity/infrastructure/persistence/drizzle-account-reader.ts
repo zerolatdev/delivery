@@ -9,17 +9,16 @@ export class DrizzleAccountReader implements AccountReader {
   constructor(private readonly db: Db) {}
 
   async findById(id: AccountId): Promise<AccountView | null> {
-    const [account] = await this.db
-      .select({ email: accounts.email, status: accounts.status })
+    // Una sola consulta: corre en cada petición autenticada.
+    const rows = await this.db
+      .select({ email: accounts.email, status: accounts.status, role: accountRoles.role, roleStatus: accountRoles.status })
       .from(accounts)
-      .where(eq(accounts.id, id));
-    if (!account) return null;
-
-    const roles = await this.db
-      .select({ role: accountRoles.role, status: accountRoles.status })
-      .from(accountRoles)
-      .where(eq(accountRoles.accountId, id))
+      .leftJoin(accountRoles, eq(accountRoles.accountId, accounts.id))
+      .where(eq(accounts.id, id))
       .orderBy(asc(accountRoles.role));
-    return { id, ...account, roles };
+    const [account] = rows;
+    if (!account) return null;
+    const roles = rows.flatMap((r) => (r.role && r.roleStatus ? [{ role: r.role, status: r.roleStatus }] : []));
+    return { id, email: account.email, status: account.status, roles };
   }
 }
