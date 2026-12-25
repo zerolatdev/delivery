@@ -1,8 +1,8 @@
 import { type ActiveDelivery, RELEASE_REASONS } from "@delivery/shared";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { formatMoney } from "@/features/catalog";
 import { LocationSharing } from "@/features/courier-tracking";
+import { formatMoney } from "@/shared/lib/format-money";
 import { t } from "@/shared/lib/i18n/t";
 import { openDirections } from "@/shared/lib/open-directions";
 import { useOutboxEntries } from "@/shared/lib/outbox/use-outbox-entries";

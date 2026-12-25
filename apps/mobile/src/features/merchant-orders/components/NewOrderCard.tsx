@@ -1,7 +1,7 @@
 import type { RejectOrderRequest } from "@delivery/shared";
 import { useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
-import { formatMoney } from "@/features/catalog";
+import { formatMoney } from "@/shared/lib/format-money";
 import { t } from "@/shared/lib/i18n/t";
 import { Button, Card, Chip, Notice, ReasonDialog, spacing, StatusPill, Text } from "@/shared/ui";
 import { useMerchantOrder } from "../api/merchant-orders";

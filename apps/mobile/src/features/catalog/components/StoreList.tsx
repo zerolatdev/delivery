@@ -1,11 +1,11 @@
 import type { StoreSummaryDto } from "@delivery/shared";
 import type { ReactElement } from "react";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from "react-native";
+import { formatMoney } from "@/shared/lib/format-money";
 import { t } from "@/shared/lib/i18n/t";
 import { Button, colors, spacing, Text } from "@/shared/ui";
 import { type DeliveryPoint, useStores } from "../api/catalog";
 import { catalogErrorMessage } from "../model/catalog-error";
-import { formatMoney } from "../model/format-money";
 import { storeStatus } from "../model/store-status";
 
 export interface StoreListProps {

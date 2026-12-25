@@ -1,8 +1,8 @@
 import type { CancelOrderRequest, OrderDto } from "@delivery/shared";
 import { useRef, useState } from "react";
 import { ActivityIndicator, Modal, ScrollView, StyleSheet, View } from "react-native";
-import { formatMoney } from "@/features/catalog";
 import { ApiError } from "@/shared/api-client/errors";
+import { formatMoney } from "@/shared/lib/format-money";
 import { t } from "@/shared/lib/i18n/t";
 import { newIdempotencyKey } from "@/shared/lib/idempotency";
 import { Button, Card, Chip, colors, Notice, radius, spacing, StatusPill, type StatusTone, Text } from "@/shared/ui";

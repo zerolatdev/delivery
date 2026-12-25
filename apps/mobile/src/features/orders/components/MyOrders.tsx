@@ -1,6 +1,6 @@
 import type { OrderSummaryDto } from "@delivery/shared";
 import { ActivityIndicator, Pressable, RefreshControl, SectionList, StyleSheet, View } from "react-native";
-import { formatMoney } from "@/features/catalog";
+import { formatMoney } from "@/shared/lib/format-money";
 import { t } from "@/shared/lib/i18n/t";
 import { Button, Card, Notice, spacing, StatusPill, Text } from "@/shared/ui";
 import { useMyOrders } from "../api/orders";
