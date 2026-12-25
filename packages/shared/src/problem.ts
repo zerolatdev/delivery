@@ -45,6 +45,7 @@ export const errorCodeSchema = z.enum([
   "CASH_LIMIT_REACHED",
   // Finanzas
   "PAYMENT_EXCEEDS_BALANCE",
+  "COURIER_NOT_FOUND",
   "NO_ACTIVE_DELIVERY",
   // Notificaciones
   "PUSH_DEVICE_CHALLENGE_INVALID",

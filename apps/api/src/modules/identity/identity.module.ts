@@ -100,8 +100,11 @@ import { DrizzleConsentRepository } from "./infrastructure/persistence/drizzle-c
     { provide: IDENTITY_DATA_SOURCES, inject: [DbExecutor], useFactory: (ex: DbExecutor) => [new IdentityPersonalDataSource(ex)] },
     {
       provide: IDENTITY_API,
-      inject: [RegisterAccount],
-      useFactory: (register: RegisterAccount): IdentityApi => ({ registerAccount: (cmd) => register.execute(cmd) }),
+      inject: [RegisterAccount, ACCOUNT_READER],
+      useFactory: (register: RegisterAccount, accounts: AccountReader): IdentityApi => ({
+        registerAccount: (cmd) => register.execute(cmd),
+        isCourier: async (id) => (await accounts.findById(id as AccountId))?.roles.some((r) => r.role === "courier") ?? false,
+      }),
     },
     // El guard es de platform, pero se registra aquí: identity es quien sabe resolver el principal.
     { provide: APP_GUARD, useClass: AuthGuard },
