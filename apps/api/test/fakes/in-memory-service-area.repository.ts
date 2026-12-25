@@ -54,6 +54,10 @@ export class InMemoryServiceAreaRepository implements ServiceAreaRepository {
     return matches[0]?.area ?? null;
   }
 
+  findActiveCoveringMany(points: readonly GeoPoint[]): Promise<(ServiceArea | null)[]> {
+    return Promise.all(points.map((p) => this.findActiveCovering(p)));
+  }
+
   async listActive(): Promise<ServiceAreaWithBoundary[]> {
     return this.rows
       .filter((r) => r.active)

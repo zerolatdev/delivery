@@ -69,6 +69,18 @@ export function serviceAreaRepositoryContract(name: string, setup: () => Promise
       expect((await h.repository.findActiveCovering(point(5.08, 5.08)))?.id).toBe(big.id);
     });
 
+    it("resuelve varios puntos a la vez, en orden, con las mismas reglas que uno solo", async () => {
+      const big = area("Lote grande");
+      const small = area("Lote chica");
+      await h.add(big, square(8, 8, 0.1));
+      await h.add(small, square(8.01, 8.01, 0.02));
+      await h.add(area("Lote inactiva"), square(9, 9, 0.02), false);
+      const points = [point(8.08, 8.08), point(9.01, 9.01), point(8.02, 8.02), point(8.08, 8.08)];
+      const found = await h.repository.findActiveCoveringMany(points);
+      expect(found.map((a) => a?.id ?? null)).toEqual([big.id, null, small.id, big.id]);
+      expect(await h.repository.findActiveCoveringMany([])).toEqual([]);
+    });
+
     it("lista las activas con su polígono y omite las inactivas", async () => {
       const listed = area("Listada");
       const boundary = square(6, 6, 0.02);

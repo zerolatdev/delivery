@@ -44,6 +44,12 @@ describe("QuoteDeliveryFee", () => {
     expect(!result.ok && result.error.code).toBe("OUTSIDE_SERVICE_AREA");
   });
 
+  it("cotiza varios orígenes en orden; uno fuera de zona no afecta a los demás", async () => {
+    const pickups = [point(0.001, 0.001), point(0.5, 0.5), point(0.002, 0.001)];
+    const results = await setup().quote.executeMany(pickups, point(0.01, 0.001));
+    expect(results.map((r) => (r.ok ? r.value.feeCents : r.error.code))).toEqual([150, "OUTSIDE_SERVICE_AREA", 150]);
+  });
+
   it("propaga TOO_FAR de la tarifa del área de destino", async () => {
     const result = await setup().quote.execute(point(0.001, 0.001), point(0.03, 0.001));
     expect(!result.ok && result.error.code).toBe("TOO_FAR");

@@ -25,6 +25,7 @@ import { DrizzleServiceAreaRepository } from "./infrastructure/persistence/drizz
       useFactory: (check: CheckCoverage, quote: QuoteDeliveryFee): CoverageApi => ({
         isInsideServiceArea: (point) => check.execute(point),
         quoteDeliveryFee: (pickup, dropoff) => quote.execute(pickup, dropoff),
+        quoteDeliveryFees: (pickups, dropoff) => quote.executeMany(pickups, dropoff),
       }),
     },
   ],

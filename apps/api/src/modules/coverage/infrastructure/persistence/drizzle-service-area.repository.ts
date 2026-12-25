@@ -47,6 +47,23 @@ export class DrizzleServiceAreaRepository implements ServiceAreaRepository {
     return row ? toArea(row) : null;
   }
 
+  async findActiveCoveringMany(points: readonly GeoPoint[]): Promise<(ServiceArea | null)[]> {
+    if (points.length === 0) return [];
+    const values = sql.join(points.map((p, i) => sql`(${i}::int, ${toEwkt(p)}::text)`), sql`, `);
+    const idx = sql<number>`p.idx`;
+    const rows = await this.executor
+      .get()
+      .selectDistinctOn([idx], { idx, ...columns })
+      .from(sql`(values ${values}) as p(idx, ewkt)`)
+      .innerJoin(
+        serviceAreas,
+        sql`${serviceAreas.active} and extensions.ST_Covers(${serviceAreas.boundary}, extensions.ST_GeogFromText(p.ewkt))`,
+      )
+      .orderBy(idx, sql`extensions.ST_Area(${serviceAreas.boundary})`);
+    const byIndex = new Map(rows.map((row) => [row.idx, toArea(row)]));
+    return points.map((_, i) => byIndex.get(i) ?? null);
+  }
+
   async listActive(): Promise<ServiceAreaWithBoundary[]> {
     const rows = await this.executor
       .get()
