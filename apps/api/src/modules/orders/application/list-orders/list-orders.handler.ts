@@ -11,6 +11,7 @@ export interface OrderPage {
 export interface ListOrdersQuery {
   readonly by: OrderListFilter["by"];
   readonly status?: OrderStatus;
+  readonly statusIn?: readonly OrderStatus[];
   readonly cursor?: string;
   readonly limit: number;
 }
@@ -35,7 +36,7 @@ export class ListOrders {
     const after = query.cursor === undefined ? undefined : decode(query.cursor);
     if (after === null) return err(domainError("invalid", "VALIDATION_FAILED", "Cursor inválido"));
     // Uno de más para saber si hay otra página sin una consulta extra.
-    const rows = await this.orders.listSummaries({ by: query.by, status: query.status, after, limit: query.limit + 1 });
+    const rows = await this.orders.listSummaries({ by: query.by, status: query.status, statusIn: query.statusIn, after, limit: query.limit + 1 });
     const page = rows.slice(0, query.limit);
     const last = page.at(-1);
     return ok({ orders: page, nextCursor: rows.length > query.limit && last ? encode(last) : null });

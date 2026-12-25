@@ -231,6 +231,14 @@ export const orderListResponseSchema = z.object({
 });
 export type OrderListResponse = z.infer<typeof orderListResponseSchema>;
 
+/** Pedidos que el comercio tiene por atender: cada uno es una pestaña de su bandeja. */
+export const MERCHANT_INBOX_STATUSES = ["PLACED", "ACCEPTED", "READY_FOR_PICKUP"] as const satisfies readonly OrderStatus[];
+export type MerchantInboxStatus = (typeof MERCHANT_INBOX_STATUSES)[number];
+
+/** GET /v1/merchant/orders/inbox: todas las pestañas en una sola respuesta, más recientes primero. */
+export const merchantInboxResponseSchema = orderListResponseSchema.pick({ orders: true });
+export type MerchantInboxResponse = z.infer<typeof merchantInboxResponseSchema>;
+
 // ── Comandos (todos aceptan Idempotency-Key) ─────────────────────────────
 
 /** POST /v1/orders/:id/cancel (cliente). */

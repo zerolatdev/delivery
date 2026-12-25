@@ -52,6 +52,8 @@ export interface OrderSummary {
 export interface OrderListFilter {
   readonly by: { readonly storeId: string } | { readonly customerId: string } | "any";
   readonly status?: OrderStatus;
+  /** Cualquiera de estos estados. */
+  readonly statusIn?: readonly OrderStatus[];
   /** Último elemento de la página anterior; el orden es `createdAt` y luego `id`, descendente. */
   readonly after?: { readonly createdAt: Date; readonly id: string };
   readonly limit: number;

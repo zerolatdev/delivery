@@ -163,6 +163,13 @@ export function orderRepositoryContract(name: string, setup: () => Promise<Order
       expect((await h.repo.listSummaries({ by: { storeId }, status: "ACCEPTED", limit: 10 })).map((o) => o.status)).toEqual(["ACCEPTED"]);
     });
 
+    it("filtra por varios estados a la vez", async () => {
+      const order = (await h.repo.findById((await placed()).state.id))!;
+      const by = { storeId: order.state.storeId };
+      expect((await h.repo.listSummaries({ by, statusIn: ["PLACED", "ACCEPTED"], limit: 10 })).map((o) => o.id)).toEqual([order.state.id]);
+      expect(await h.repo.listSummaries({ by, statusIn: ["ACCEPTED", "READY_FOR_PICKUP"], limit: 10 })).toEqual([]);
+    });
+
     it("encuentra solo los PLACED con el plazo del comercio vencido", async () => {
       const due = later(5); // plazo del fixture: now + 5 min
       const pending = await placed();

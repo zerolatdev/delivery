@@ -4,6 +4,8 @@ import {
   addressResponseSchema,
   checkoutQuoteResponseSchema,
   merchantStoreResponseSchema,
+  MERCHANT_INBOX_STATUSES,
+  merchantInboxResponseSchema,
   orderListResponseSchema,
   orderResponseSchema,
 } from "@delivery/shared";
@@ -277,6 +279,18 @@ describe("checkout y pedidos del cliente", () => {
       expect(new Set(ready.body.orders.map((o: { status: string }) => o.status))).toEqual(new Set(["READY_FOR_PICKUP"]));
       expect((await list("/v1/me/orders", await account("customer"))).body.orders).toEqual([]);
       expect((await list("/v1/merchant/orders", await account("merchant"))).body.orders).toEqual([]);
+    });
+
+    it("la bandeja trae en una sola respuesta lo mismo que los tres listados por estado", async () => {
+      const inboxOf = (auth: Record<string, string>) => http().get("/v1/merchant/orders/inbox").set(auth);
+      const { orders } = merchantInboxResponseSchema.parse((await inboxOf(merchant)).body);
+      expect(orders.length).toBeGreaterThan(0);
+      const byStatus = async (status: string) => (await list(`/v1/merchant/orders?status=${status}&limit=50`, merchant)).body.orders;
+      for (const status of MERCHANT_INBOX_STATUSES) expect(orders.filter((o) => o.status === status)).toEqual(await byStatus(status));
+      expect(orders.filter((o) => !(MERCHANT_INBOX_STATUSES as readonly string[]).includes(o.status))).toEqual([]);
+
+      expect((await inboxOf(await account("merchant"))).body).toEqual({ orders: [] });
+      expect((await inboxOf(customer)).status).toBe(403);
     });
 
     it("400 con un cursor inválido o un estado desconocido", async () => {

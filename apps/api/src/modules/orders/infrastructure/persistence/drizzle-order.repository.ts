@@ -1,5 +1,5 @@
 import type { OrderReasonCode } from "@delivery/shared";
-import { and, asc, desc, eq, lte, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, lte, type SQL } from "drizzle-orm";
 import { sql } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import type { DbExecutor } from "../../../../platform/db/index.js";
@@ -191,7 +191,7 @@ export class DrizzleOrderRepository implements OrderRepository {
   }
 
   async listSummaries(filter: OrderListFilter): Promise<OrderSummary[]> {
-    const conditions: SQL[] = [];
+    const conditions: SQL[] = filter.statusIn ? [inArray(orders.status, [...filter.statusIn])] : [];
     if (filter.by !== "any") {
       conditions.push("storeId" in filter.by ? eq(orders.storeId, filter.by.storeId) : eq(orders.customerId, filter.by.customerId));
     }
